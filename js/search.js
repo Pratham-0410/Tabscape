@@ -1,6 +1,9 @@
 // Search bar: one box for your apps and the web.
+// Sums, unit conversions and "time in tokyo" get an instant answer (js/answers.js): Enter copies it.
 // Typing shows matching apps; Enter opens the top app, or searches with the
 // chosen service. Shift+Enter always searches. The chosen service is remembered.
+
+import { answer } from './answers.js';
 
 export const ENGINES = [
   { id: 'google', ph: 'Search Google or jump to an app', name: 'Google', host: 'google.com', url: (q) => `https://www.google.com/search?q=${q}` },
@@ -60,6 +63,7 @@ const ICON = {
   search: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg>',
   chev: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7 10l5 5 5-5"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></g></svg>',
   arrow: '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6l6 6-6 6"/></svg>',
 };
 
@@ -81,9 +85,14 @@ function score(app, q) {
   return i === q.length ? 30 : 0;                                   // letters in order
 }
 
-export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}) }) {
+// findZone(name) finds a city's time zone; getData() is the snapshot of your day that answers read
+// (see js/assist.js); onNeed(part) loads a missing part of it and calls refresh(); onAction(act) runs
+// an answer's action (add a to-do, save a note, switch mode…).
+export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), findZone, getData, onNeed, onAction }) {
   root.innerHTML = `
-    <div class="sr-results" id="srResults" aria-live="polite"><div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
+    <div class="sr-results" id="srResults" aria-live="polite">
+      <button type="button" class="sr-answer" hidden><span class="sr-ans-detail"></span><span class="sr-ans-value"></span><span class="sr-ans-lines"></span><span class="sr-ans-copy">${ICON.copy}<span>Copy</span></span></button>
+      <div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
     <div class="sr-menu" id="srMenu" role="listbox" aria-label="Search with"></div>
     <div class="sr-bar">
       <span class="sr-glass-icon">${ICON.search}</span><button type="button" class="sr-engine" aria-label="Choose where to search" aria-haspopup="listbox"><span class="sr-ename"></span><span class="sr-chev">${ICON.chev}</span></button>
@@ -99,7 +108,11 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   const results = root.querySelector('.sr-results');
   const appsBox = results.querySelector('.sr-apps');
   const hint = root.querySelector('.sr-hint-inner');
+  const ansBtn = results.querySelector('.sr-answer');
+  const appsLabel = results.querySelector('.sr-label');
   let matches = [];
+  let ans = null;         // the instant answer for what's typed, if there is one
+  let copiedTimer = 0;
   let sel = 0;            // index in matches; matches.length = the "search" option
   let lastKey = '';
 
@@ -135,6 +148,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     root.classList.remove('open', 'menu-open', 'has-results');
     if (force) input.value = '';
     matches = [];
+    ans = null;
     paintEngine();
     renderHint();
   }
@@ -171,7 +185,10 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function update() {
     const q = input.value.trim().toLowerCase();
     const key = q;
-    matches = q && !parseBang(q) && getOptions().apps !== false ? getApps()
+    ans = q && getOptions().answers !== false ? answer(input.value, { zone: findZone, data: getData?.() }) : null;
+    if (ans?.need) onNeed?.(ans.need); // loads it, then refresh() asks again
+    // An answer replaces app matches: "5 km in mi" shouldn't half-match an app's letters.
+    matches = q && !ans && !parseBang(q) && getOptions().apps !== false ? getApps()
       .map((a) => ({ a, s: score(a, q) }))
       .filter((x) => x.s > 0)
       .sort((x, y) => y.s - x.s)
@@ -179,7 +196,22 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       .map((x) => x.a) : [];
     if (key !== lastKey) sel = 0;
     lastKey = key;
-    root.classList.toggle('has-results', matches.length > 0);
+    root.classList.toggle('has-results', matches.length > 0 || !!ans);
+    ansBtn.hidden = !ans;
+    appsLabel.hidden = !matches.length;
+    root.classList.toggle('ans-wait', !!ans?.need);
+    if (ans) {
+      ansBtn.querySelector('.sr-ans-detail').textContent = ans.detail;
+      ansBtn.querySelector('.sr-ans-value').textContent = ans.value;
+      const lines = ansBtn.querySelector('.sr-ans-lines');
+      lines.replaceChildren(...(ans.lines || []).map((t) => Object.assign(document.createElement('span'), { textContent: t })));
+      lines.hidden = !ans.lines?.length;
+      const chip = ansBtn.querySelector('.sr-ans-copy');
+      chip.hidden = !canEnter(ans);
+      chip.lastElementChild.textContent = chipOf(ans);
+      chip.firstElementChild.outerHTML = ICON[ans.act || ans.url ? 'arrow' : 'copy'];
+      ansBtn.title = ans.act || ans.url ? cap(ans.enter) : canEnter(ans) ? `Copy ${ans.copy}` : '';
+    }
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
     const next = matches.map((a, i) => {
       const had = prev.get(a.url);
@@ -222,12 +254,43 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
         : 'No shortcut by that name';
       return;
     }
+    if (ans && canEnter(ans)) {
+      const copying = !ans.act && !ans.url;
+      hint.innerHTML = `Press <kbd>Enter</kbd> to ${copying ? 'copy' : '<span></span>'}${copying ? ' <b></b>' : ''}<span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`;
+      if (copying) hint.querySelector('b').textContent = ans.copy.split('\n')[0].slice(0, 40);
+      else hint.querySelector('span').textContent = ans.enter;
+      return;
+    }
     const app = matches[sel];
     hint.innerHTML = app
       ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`
       : `Press <kbd>Enter</kbd> to search ${e.name}`;
     if (app) hint.querySelector('b').textContent = app.name;
   }
+
+  /* ---------- use an answer: run its action, open its page or copy it ---------- */
+  const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+  const canEnter = (a) => !a.need && !!(a.act || a.url || a.copy);
+  const chipOf = (a) => a.chip || 'Copy';
+  function useAnswer() {
+    if (!ans || !canEnter(ans)) return;
+    if (ans.act) { const act = ans.act; close(true); input.blur(); onAction?.(act); return; }
+    if (ans.url) return go(ans.url);
+    copyAnswer();
+  }
+  async function copyAnswer() {
+    if (!ans?.copy) return;
+    try { await navigator.clipboard.writeText(ans.copy); } catch { return; } // no clipboard: nothing to say
+    root.classList.add('copied');
+    ansBtn.querySelector('.sr-ans-copy span').textContent = 'Copied';
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      root.classList.remove('copied');
+      if (ans) ansBtn.querySelector('.sr-ans-copy span').textContent = chipOf(ans);
+    }, 1400);
+  }
+  ansBtn.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box
+  ansBtn.addEventListener('click', useAnswer);
 
   /* ---------- go ---------- */
   function go(url) {
@@ -250,7 +313,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     if (ev.key === 'Enter') {
       ev.preventDefault();
       const app = matches[sel];
-      if (app && !ev.shiftKey) go(app.url); else search();
+      if (ans && !ev.shiftKey && (canEnter(ans) || ans.need)) useAnswer(); // still loading: Enter waits
+      else if (app && !ev.shiftKey) go(app.url); else search();
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
       if (root.classList.contains('menu-open')) { root.classList.remove('menu-open'); return; }

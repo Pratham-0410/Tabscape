@@ -1,8 +1,9 @@
 .DS_Store
 *.zip
 node_modules/
-.claude/settings.local.json
+.claude/
 release-notes.md
 PRODUCT.md
 .impeccable
 DESIGN.md
+xcuserdata/

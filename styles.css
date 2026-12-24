@@ -5,10 +5,14 @@
 :root {
   --bar-scale: 1;
   --tile: calc(clamp(56px, 6.2vh, 78px) * var(--bar-scale));
-  --tile-radius: calc(var(--tile) * 0.24);
+  /* Settings → Look: icon roundness, glass strength (1 = the original) and an optional
+     wallpaper tint (--glass-tint, unset = each surface keeps its own dark colour) */
+  --tile-round: .24;
+  --glass-k: 1;
+  --tile-radius: calc(var(--tile) * var(--tile-round));
   --gap: calc(clamp(10px, 1.2vh, 16px) * var(--bar-scale));
-  --glass: rgba(14, 26, 30, 0.38);
-  --glass-strong: rgba(18, 30, 34, 0.72);
+  --glass: rgb(var(--glass-tint, 14 26 30) / min(.95, calc(.38 * var(--glass-k))));
+  --glass-strong: rgb(var(--glass-tint, 18 30 34) / min(.95, calc(.72 * var(--glass-k))));
   --stroke: rgba(255, 255, 255, 0.13);
   --text: #f2f6f7;
   --muted: rgba(230, 240, 242, 0.62);
@@ -308,11 +312,16 @@ body.night .dock:hover, body.night .dock:focus-within { opacity: 1; }
 }
 .empty b { color: #fff; font-weight: 600; }
 
-.dock-wrap .tip {
-  position: absolute; bottom: 0; left: 50%;
-  translate: -50% 0;
+/* The name tooltip is fixed to the screen so it works wherever the bar sits (see showTip). */
+#tip {
+  position: fixed; left: 0; top: 0; z-index: 6;
+  translate: -50% -100%;
   pointer-events: none;
 }
+#tip[data-side="top"] { translate: -50% 0; }
+#tip[data-side="left"] { translate: 0 -50%; transform: translateX(-4px); }
+#tip[data-side="right"] { translate: -100% -50%; transform: translateX(4px); }
+#tip.show { transform: none; }
 .tip {
   padding: 5px 12px; border-radius: 999px;
   font-size: 13px; font-weight: 600;
@@ -329,7 +338,7 @@ body.night .dock:hover, body.night .dock:focus-within { opacity: 1; }
 .menu {
   position: fixed; z-index: 20; min-width: 180px;
   padding: 6px; border-radius: 14px;
-  background: rgba(8, 12, 14, .72);
+  background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.72 * var(--glass-k))));
   border: 1px solid var(--stroke);
   backdrop-filter: blur(28px) saturate(150%);
   box-shadow: 0 18px 50px rgba(0,0,0,.45);
@@ -436,7 +445,7 @@ label.btn.file-btn { margin: 0; color: #fff; font-size: 14px; }
   opacity: 0;
   padding: 0 calc(var(--gap) * .95);
   border-radius: calc(var(--tile-radius) + var(--gap));
-  background: rgba(18, 27, 30, .86);
+  background: rgb(var(--glass-tint, 18 27 30) / min(.95, calc(.86 * var(--glass-k))));
   border: 1px solid var(--stroke);
   box-shadow: 0 24px 70px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
   transition: grid-template-rows .45s var(--ease), opacity .3s var(--ease), translate .45s var(--ease), padding .45s var(--ease);
@@ -681,7 +690,7 @@ body.night .continue:hover :is(.continue-label, .watch-card) { opacity: 1; }
 /* ---------- mode switch animation ---------- */
 .track { transition: opacity .22s var(--ease), transform .3s var(--ease), filter .22s var(--ease); }
 .continue { transition: transform .3s var(--ease); }
-.dock-stack.mode-out .track { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+.dock-stack.mode-out .track, .dock.mode-out .track { opacity: 0; transform: translateY(8px); filter: blur(4px); }
 .dock-stack.mode-out .continue { transform: translateY(6px); }
 
 /* ---------- weather next to the date ---------- */
@@ -890,23 +899,23 @@ dialog.settings.show-adv .s-custom.adv, dialog.settings.show-adv .s-group.adv, d
 }
 dialog.settings .s-slider-label { margin: 0; display: block; font-size: 13px; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-slider output { font-size: 12.5px; color: rgba(255,255,255,.6); text-align: right; font-variant-numeric: tabular-nums; }
-dialog.settings input[type=range] {
+:is(dialog.settings, .bar-pop) input[type=range] {
   -webkit-appearance: none; appearance: none;
   width: 100%; height: 20px; margin: 0; padding: 0;
   background: none; border: 0; border-radius: 0; cursor: pointer;
 }
-dialog.settings input[type=range]::-webkit-slider-runnable-track {
+:is(dialog.settings, .bar-pop) input[type=range]::-webkit-slider-runnable-track {
   height: 3px; border-radius: 999px;
   background: linear-gradient(to right, rgba(255,255,255,.9) var(--fill, 50%), rgba(255,255,255,.16) var(--fill, 50%));
 }
-dialog.settings input[type=range]::-webkit-slider-thumb {
+:is(dialog.settings, .bar-pop) input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
   width: 14px; height: 14px; border-radius: 50%; margin-top: -5.5px;
   background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
   transition: transform .15s;
 }
-dialog.settings input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
-dialog.settings input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+:is(dialog.settings, .bar-pop) input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+:is(dialog.settings, .bar-pop) input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
 
 /* "more" drop-down inside a section */
 .s-group { border-top: 1px solid rgba(255,255,255,.06); }
@@ -983,7 +992,7 @@ dialog.settings .wall-for { margin: 2px 0 8px; }
   width: calc(4 * var(--wu) + 3 * var(--wg));
   height: calc(2 * var(--wu) + var(--wgy, var(--wg)));
   color: var(--text);
-  background: rgba(8, 12, 14, .55);
+  background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.55 * var(--glass-k))));
   border: 1px solid rgba(255,255,255,.1);
   border-radius: calc(var(--wu) * .27);
   backdrop-filter: blur(26px) saturate(150%);
@@ -1239,6 +1248,35 @@ dialog.settings .mode-row .s-input { flex: 1; }
 .pop-letter { font: 700 20px Inter, system-ui, sans-serif; color: #0d1214; }
 dialog.settings .mode-list { margin-top: 8px; }
 
+/* Switch by time of day: the schedule in Settings → Modes */
+dialog.settings .s-custom.am-custom.am-custom { display: block !important; } /* beats the one-line select row */
+dialog.settings .am-list { display: grid; gap: 8px; margin-top: 10px; }
+dialog.settings .am-slot { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); }
+dialog.settings .am-line { display: flex; align-items: center; gap: 6px; }
+dialog.settings .am-line .am-sel { flex: 1; min-width: 0; }
+dialog.settings .am-time { width: auto; flex: none; padding: 6px 8px; color-scheme: dark; font-variant-numeric: tabular-nums; }
+dialog.settings .am-to { font-size: 12px; color: rgba(255,255,255,.48); }
+dialog.settings .am-del {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px;
+  background: none; color: rgba(255,255,255,.5); cursor: pointer; transition: background .2s, color .2s;
+}
+dialog.settings .am-del:hover { background: rgba(255,255,255,.08); color: #fff; }
+dialog.settings .am-days { display: flex; gap: 4px; }
+dialog.settings .am-days button {
+  flex: 1; padding: 5px 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,.07); color: rgba(255,255,255,.6); font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, color .2s, transform .15s;
+}
+dialog.settings .am-days button[aria-pressed="true"] { background: #fff; color: #0d1214; }
+dialog.settings .am-days button:not([aria-pressed="true"]):hover { color: #fff; background: rgba(255,255,255,.12); }
+dialog.settings .am-days button:active { transform: scale(.94); }
+dialog.settings .am-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+dialog.settings .am-other { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: rgba(255,255,255,.7); }
+@media (prefers-reduced-motion: reduce) {
+  dialog.settings .am-days button, dialog.settings .am-del { transition: none; }
+  dialog.settings .am-days button:active { transform: none; }
+}
+
 body.dragging-widget { user-select: none; cursor: grabbing; }
 /* widgets hidden with the top-right button */
 .widget-layer.hidden-widgets { opacity: 0; pointer-events: none; }
@@ -1261,6 +1299,9 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
   margin-bottom: 0; pointer-events: auto;
 }
 .search[hidden] { display: none; }
+/* Closed, only the pill takes the mouse: the empty hint line under it would cover the app bar's grip. */
+.search:not(.open) { pointer-events: none; }
+.search:not(.open) .sr-bar { pointer-events: auto; }
 .sr-bar {
   position: relative; flex: none; display: flex; align-items: center;
   width: 210px; height: 42px; padding: 0 16px 0 22px; border-radius: 999px; cursor: text;
@@ -1360,6 +1401,46 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
 .sr-results { left: 50%; translate: -50% 0; width: min(600px, 90vw); padding: 12px 12px 10px; transform-origin: 50% 100%; }
 .search.open.has-results:not(.menu-open) .sr-results { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition-delay: 0s; }
 .sr-label { font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.55); margin: 0 6px 8px; }
+.sr-label[hidden] { display: none; }
+/* Instant answer: the result big, what it answers small above it, Copy on the right */
+.sr-answer {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "detail copy" "value copy" "lines copy"; align-items: center;
+  column-gap: 12px; width: 100%; padding: 8px 10px 9px 12px; border: 0; border-radius: 14px;
+  background: none; color: #fff; cursor: pointer; text-align: left; transition: background .2s;
+}
+.sr-answer[hidden] { display: none; }
+.sr-answer:hover { background: rgba(255,255,255,.07); }
+.sr-answer:not([hidden]) + .sr-label:not([hidden]) { margin-top: 10px; }
+.sr-ans-detail {
+  grid-area: detail; font: 500 12.5px Inter, system-ui, sans-serif; color: rgba(255,255,255,.55);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sr-ans-value {
+  grid-area: value; font: 600 26px/1.2 Inter, system-ui, sans-serif; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sr-ans-copy {
+  grid-area: copy; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.09); color: rgba(255,255,255,.78); font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, color .2s;
+}
+.sr-answer:hover .sr-ans-copy { background: rgba(255,255,255,.15); color: #fff; }
+.search.copied .sr-ans-copy { background: #fff; color: #0d1214; }
+.sr-ans-copy[hidden], .sr-ans-lines[hidden] { display: none; }
+/* Answers about your day: a short list under the answer (to-dos, events, notes) */
+.sr-ans-lines { grid-area: lines; display: grid; gap: 3px; margin-top: 6px; min-width: 0; }
+.sr-ans-lines span {
+  font: 500 13px/1.35 Inter, system-ui, sans-serif; color: rgba(255,255,255,.72);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sr-ans-lines span::before { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.4); margin: 0 8px 2px 2px; vertical-align: middle; }
+/* still loading: the answer line breathes quietly */
+.search.ans-wait .sr-ans-value { font-size: 17px; color: rgba(255,255,255,.6); animation: srWait 1.4s ease-in-out infinite; }
+@keyframes srWait { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .sr-answer, .sr-ans-copy { transition: none; }
+  .search.ans-wait .sr-ans-value { animation: none; }
+}
 .sr-apps { display: flex; gap: 4px; flex-wrap: wrap; }
 .sr-app {
   display: flex; flex-direction: column; align-items: center; gap: 6px; width: 78px;
@@ -2109,7 +2190,7 @@ dialog.settings .s-custom:has(.s-select) { display: flex !important; align-items
 body.tb-compact .profiles:not(.open) button:not([aria-pressed="true"]) { display: none; }
 body.tb-compact .profiles:not(.open) button span { display: none; }
 body.tb-compact .profiles:not(.open) button { padding-left: 11px; padding-right: 11px; }
-body.tb-compact .profiles.open { z-index: 8; background: rgba(8, 12, 14, .62); animation: tb-open .35s cubic-bezier(.3, 1.3, .45, 1) both; transform-origin: left center; }
+body.tb-compact .profiles.open { z-index: 8; background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.62 * var(--glass-k)))); animation: tb-open .35s cubic-bezier(.3, 1.3, .45, 1) both; transform-origin: left center; }
 @keyframes tb-open { from { opacity: .6; transform: scale(.92); } }
 body.tb-no-night #nightBtn, body.tb-no-widgets #widgetsBtn { display: none; }
 body.clock-mini.tb-no-date .date { display: none; }
@@ -2796,7 +2877,7 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
   width: calc(var(--cols, 3) * 84px + (var(--cols, 3) - 1) * 12px + 36px);
   padding: 14px 18px 18px; border-radius: 26px; transform-origin: 0 0;
   color: var(--text);
-  background: rgba(8, 12, 14, .62);
+  background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.62 * var(--glass-k))));
   border: 1px solid rgba(255,255,255,.12);
   backdrop-filter: blur(30px) saturate(160%); -webkit-backdrop-filter: blur(30px) saturate(160%);
   box-shadow: 0 24px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07);
@@ -2866,7 +2947,7 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
   position: fixed; left: 16px; bottom: 16px; z-index: 30; box-sizing: border-box;
   width: min(340px, calc(100vw - 32px)); padding: 16px; border-radius: 22px;
   color: var(--text);
-  background: rgba(10, 14, 16, .7); border: 1px solid rgba(255,255,255,.12);
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.7 * var(--glass-k)))); border: 1px solid rgba(255,255,255,.12);
   backdrop-filter: blur(30px) saturate(160%); -webkit-backdrop-filter: blur(30px) saturate(160%);
   box-shadow: 0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
   opacity: 0; transform: translateY(14px) scale(.98);
@@ -2937,3 +3018,270 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
 .ct-when { flex: none; font-size: 12px; font-weight: 600; opacity: .8; font-variant-numeric: tabular-nums; }
 .ct-row.live .ct-when { color: #34c37a; opacity: 1; }
 .ct-note { padding: 8px 6px; font-size: 12.5px; line-height: 1.45; opacity: .6; }
+
+/* ---------- app bar position: grip, top, and standing up on a side ---------- */
+/* Grip: a small handle on the bar's open edge. Quiet until the bar is hovered. */
+.dock-grip {
+  position: absolute; z-index: 3;
+  left: 50%; top: -13px; translate: -50% 0;
+  width: 56px; height: 14px;
+  display: grid; place-items: center;
+  cursor: grab; touch-action: none;
+  opacity: 0; transition: opacity .25s var(--ease);
+}
+.dock-grip span { width: 34px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.55); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.dock:hover .dock-grip, .dock.moving .dock-grip { opacity: 1; }
+.dock.style-drawer.open .dock-grip { opacity: 0; pointer-events: none; }
+.dock.pos-top .dock-grip { top: auto; bottom: -13px; }
+.dock.pos-left .dock-grip, .dock.pos-right .dock-grip { top: 50%; translate: 0 -50%; width: 14px; height: 56px; }
+.dock.pos-left .dock-grip { left: auto; right: -13px; }
+.dock.pos-right .dock-grip { left: -13px; }
+.dock.pos-left .dock-grip span, .dock.pos-right .dock-grip span { width: 4px; height: 34px; }
+.dock.moving { cursor: grabbing; z-index: 6; box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); }
+.dock.moving .tile { pointer-events: none; }
+
+/* Where the bar goes when it isn't at the bottom */
+.dock-home { position: fixed; z-index: 5; display: flex; pointer-events: none; }
+.dock-home:empty { display: none; }
+.dock-home.pos-top { top: 18px; left: 0; right: 0; justify-content: center; }
+.dock-home.pos-left { left: 22px; top: 0; bottom: 0; align-items: center; }
+.dock-home.pos-right { right: 22px; top: 0; bottom: 0; align-items: center; }
+/* Wherever the bar goes, Keep watching stays at the bottom under search. With no bar in the stack
+   to size it, it takes its cards' width, and stays clear of a bar on either side. */
+body:is([data-bar="top"], [data-bar="left"], [data-bar="right"]) .dock-stack { align-items: center; }
+body:is([data-bar="top"], [data-bar="left"], [data-bar="right"]) .continue { width: auto; contain: none; max-width: 100%; margin: 14px 0 0; }
+body:is([data-bar="left"], [data-bar="right"]) .dock-stack { max-width: calc(100vw - 2 * (var(--tile) + var(--gap) * 2 + 40px)); }
+/* A bar at the top pushes the clock down a little so they don't meet */
+body[data-bar="top"] .time { top: calc(var(--clock-top, 14vh) + var(--tile) * .45); }
+
+/* On top the bar is kept between the mode switch and the buttons (fitTopDock in app.js), so a
+   drawer's icons scroll there too instead of spilling out. */
+.dock.pos-top.style-drawer .track { overflow-x: auto; }
+
+/* Standing up: icons in a column that scrolls up and down */
+.dock.vertical { max-width: none; max-height: 92vh; }
+.dock.vertical .bar-row { flex-direction: column; }
+.dock.vertical .track {
+  flex-direction: column;
+  overflow-x: visible; overflow-y: auto;
+  padding: 4px 10px; margin: -4px -10px;
+  max-width: none;
+  max-height: min(calc(var(--count) * var(--tile) + (var(--count) - 1) * var(--gap) + 8px),
+                  calc(100vh - 190px - var(--gap) * 2)); /* clear of the top buttons, and of + below */
+}
+/* "+" hangs off the bottom end instead of the right one */
+.dock.vertical .dock-add { left: 50%; top: calc(100% + var(--gap) * .95 + 1px); transform: translate(-50%, -30%); }
+.dock.vertical .dock-add:hover { transform: translate(-50%, -30%) scale(1.1); }
+.dock.vertical .dock-add:active { transform: translate(-50%, -30%) scale(.95); }
+.dock.vertical.overflow-l .track { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px); mask-image: linear-gradient(to bottom, transparent 0, #000 56px); }
+.dock.vertical.overflow-r .track { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 56px); mask-image: linear-gradient(to top, transparent 0, #000 56px); }
+.dock.vertical.overflow-l.overflow-r .track { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%); }
+.dock.vertical .dock-arrow { left: 50%; right: auto; margin: 0 0 0 -15px; }
+.dock.vertical .dock-arrow.left { top: 4px; }
+.dock.vertical .dock-arrow.right { top: auto; bottom: 4px; }
+.dock.vertical .dock-arrow svg { rotate: 90deg; }
+.dock.vertical .tile.drop-before { box-shadow: 0 -6px 0 -2px #fff; }
+.dock.vertical .tile.drop-after { box-shadow: 0 6px 0 -2px #fff; }
+/* Icons lift toward the middle of the screen */
+.dock.pos-top .tile:hover, .dock.pos-top .tile:focus-visible { transform: translateY(4px) scale(1.07); }
+.dock.pos-left .tile:hover, .dock.pos-left .tile:focus-visible { transform: translateX(4px) scale(1.07); }
+.dock.pos-right .tile:hover, .dock.pos-right .tile:focus-visible { transform: translateX(-4px) scale(1.07); }
+.dock.pos-top .tile:active { transform: translateY(2px) scale(1.02); }
+.dock.pos-left .tile:active { transform: translateX(2px) scale(1.02); }
+.dock.pos-right .tile:active { transform: translateX(-2px) scale(1.02); }
+
+/* Drawer opens toward the middle of the screen, and its arrow points that way */
+.dock.pos-top .drawer { bottom: auto; top: calc(100% + 10px); translate: -50% -8px; }
+.dock.pos-top.open .drawer { translate: -50% 0; }
+.dock.pos-left .drawer, .dock.pos-right .drawer {
+  bottom: auto; top: 50%;
+  width: min(calc(5 * (var(--tile) + 32px) + 2 * var(--gap)), 70vw);
+}
+.dock.pos-left .drawer { left: calc(100% + 10px); translate: -8px -50%; }
+.dock.pos-right .drawer { left: auto; right: calc(100% + 10px); translate: 8px -50%; }
+.dock.pos-left.open .drawer, .dock.pos-right.open .drawer { translate: 0 -50%; }
+.dock.pos-top .drawer-btn svg { rotate: 180deg; }
+.dock.pos-left .drawer-btn svg { rotate: 90deg; }
+.dock.pos-right .drawer-btn svg { rotate: -90deg; }
+
+/* While dragging: the edge the bar will land on glows softly */
+.dock-zones { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.dock-zones.on { opacity: 1; }
+.dock-zones span {
+  position: absolute; border-radius: 99px;
+  background: rgba(255,255,255,.1);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+.dock-zones span.near { background: rgba(255,255,255,.55); box-shadow: 0 0 24px rgba(255,255,255,.35); }
+.dock-zones [data-edge="top"] { top: 8px; left: 30%; right: 30%; height: 5px; }
+.dock-zones [data-edge="bottom"] { bottom: 8px; left: 30%; right: 30%; height: 5px; }
+.dock-zones [data-edge="left"] { left: 8px; top: 30%; bottom: 30%; width: 5px; }
+.dock-zones [data-edge="right"] { right: 8px; top: 30%; bottom: 30%; width: 5px; }
+@media (prefers-reduced-motion: reduce) {
+  .dock-grip, .dock-zones, .dock-zones span { transition: none; }
+}
+/* A bar on the left keeps the update notice clear of it */
+body[data-bar="left"] .upd-note { left: calc(var(--tile) + var(--gap) * 2 + 40px); }
+
+/* ---------- quick bar settings (rest on the grip) ---------- */
+.bar-pop {
+  position: fixed; left: 0; top: 0; z-index: 25;
+  width: 300px; padding: 12px 14px 10px;
+  display: grid; gap: 8px;
+  border-radius: 18px;
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.78 * var(--glass-k))));
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  font-size: 12.5px; color: rgba(255,255,255,.86);
+}
+.bar-pop .bp-row { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 10px; min-height: 30px; }
+.bar-pop .bp-row > span { color: var(--muted); font-weight: 600; }
+.bar-pop .bp-row .s-seg { grid-column: 2 / 4; justify-self: start; }
+.bar-pop .s-seg button { display: grid; place-items: center; }
+.bar-pop .bp-row output { min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
+.bar-pop .bp-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding-top: 8px; margin-top: 2px; border-top: 1px solid rgba(255,255,255,.08);
+  color: var(--muted); font-size: 11.5px;
+}
+.bar-pop .bp-more {
+  border: 0; cursor: pointer; padding: 4px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.1); color: #fff; font: 600 11.5px Inter, system-ui, sans-serif;
+}
+.bar-pop .bp-more:hover { background: rgba(255,255,255,.18); }
+/* the grip stays visible while its panel is open */
+.dock.pop-open .dock-grip { opacity: 1; }
+
+/* ---------- Jot: quick notes and reminders (js/jot.js) ---------- */
+.jot-btn { position: relative; }
+/* how many reminders are waiting: a small quiet number, no colour */
+.jot-btn[data-count]:not([data-count=""])::after {
+  content: attr(data-count);
+  position: absolute; top: -3px; right: -3px;
+  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px;
+  display: grid; place-items: center;
+  font: 700 10px/1 Inter, system-ui, sans-serif; color: #0f1d21;
+  background: rgba(255,255,255,.92); box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.jot-btn[aria-expanded="true"] { background: rgba(255,255,255,.18); }
+
+.jot-pop {
+  position: fixed; z-index: 25; top: 0; left: 0;
+  width: min(360px, calc(100vw - 24px));
+  padding: 12px; display: grid; gap: 10px;
+  border-radius: 20px;
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.78 * var(--glass-k))));
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 24px 70px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  color: rgba(255,255,255,.88); font-size: 13px;
+  user-select: text;
+}
+.jot-field {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 4px 4px 12px; border-radius: 14px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08);
+  transition: border-color .2s, background .2s;
+}
+.jot-field:focus-within { border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.1); }
+.jot-input {
+  flex: 1; min-width: 0; height: 34px; border: 0; outline: 0; background: none;
+  color: #fff; font: 500 14px Inter, system-ui, sans-serif;
+}
+.jot-input::placeholder { color: rgba(255,255,255,.42); }
+.jot-save {
+  flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 10px; cursor: pointer;
+  background: #fff; color: #0d1214; font: 600 12.5px Inter, system-ui, sans-serif;
+  transition: opacity .2s, transform .15s var(--ease);
+}
+.jot-save:disabled { opacity: .3; cursor: default; }
+.jot-save:not(:disabled):active { transform: scale(.95); }
+.jot-kinds { justify-self: start; }
+.jot-kinds button { display: inline-flex; align-items: center; gap: 6px; }
+.jot-times { display: flex; flex-wrap: wrap; gap: 6px; }
+.jot-chip {
+  position: relative; display: inline-flex; align-items: center;
+  height: 28px; padding: 0 11px; border-radius: 99px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05);
+  color: rgba(255,255,255,.8); font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.jot-chip:hover { background: rgba(255,255,255,.12); color: #fff; }
+.jot-chip[aria-pressed="true"] { background: #fff; color: #0d1214; border-color: #fff; }
+/* the picker's input covers the chip, so a click anywhere on it opens the browser's date picker */
+.jot-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.jot-custom input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.jot-say { display: flex; align-items: center; gap: 7px; min-height: 18px; color: var(--muted); font-size: 12.5px; }
+.jot-say:empty { display: none; }
+.jot-say svg { flex: none; opacity: .8; }
+.jot-list-wrap { border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
+.jot-head { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.45); margin: 0 0 4px 2px; }
+.jot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.jot-list li { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 10px; }
+.jot-list li:hover { background: rgba(255,255,255,.05); }
+.jot-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.jot-when { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.jot-list li.is-due .jot-when { color: #fff; font-weight: 600; }
+.jot-done, .jot-del {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; padding: 0;
+  border: 1.5px solid rgba(255,255,255,.35); background: none; color: transparent;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.jot-done:hover { border-color: #fff; color: #fff; }
+.jot-del { border: 0; color: rgba(255,255,255,.4); opacity: 0; }
+.jot-list li:hover .jot-del, .jot-del:focus-visible { opacity: 1; }
+.jot-del:hover { color: #fff; background: rgba(255,255,255,.1); }
+.jot-more { color: var(--muted); font-size: 12px; padding-left: 34px !important; }
+.jot-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px;
+  color: rgba(255,255,255,.42); font-size: 11.5px;
+}
+.jot-notes {
+  flex: none; border: 0; cursor: pointer; padding: 4px 10px; border-radius: 99px;
+  background: rgba(255,255,255,.1); color: #fff; font: 600 11.5px Inter, system-ui, sans-serif;
+}
+.jot-notes:hover { background: rgba(255,255,255,.18); }
+
+/* A reminder whose time has come: a calm card under the top bar, until snoozed or done */
+.rem-due {
+  position: fixed; top: 80px; right: 26px; z-index: 24;
+  display: grid; gap: 10px; width: min(300px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.rem-card {
+  pointer-events: auto;
+  padding: 12px 14px; border-radius: 18px;
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.72 * var(--glass-k))));
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 18px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.rem-top { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.6); font-size: 11.5px; }
+.rem-kicker { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 10.5px; }
+.rem-time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.rem-text { margin: 6px 0 10px; color: #fff; font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.rem-acts { display: flex; gap: 6px; justify-content: flex-end; }
+.rem-acts button {
+  border: 0; cursor: pointer; height: 28px; padding: 0 12px; border-radius: 99px;
+  background: rgba(255,255,255,.1); color: #fff; font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, transform .15s var(--ease);
+}
+.rem-acts button:hover { background: rgba(255,255,255,.18); }
+.rem-acts .rem-ok { background: #fff; color: #0d1214; }
+.rem-acts .rem-ok:hover { background: rgba(255,255,255,.88); }
+.rem-acts button:active { transform: scale(.95); }
+/* a bar on the right keeps the card clear of it */
+body[data-bar="right"] .rem-due { right: calc(var(--tile) + var(--gap) * 2 + 44px); }
+body.night .rem-card { opacity: .9; }
+
+/* ---------- wallpaper by time of day (Settings → Wallpaper) ---------- */
+.wall-times { display: grid; gap: 8px; margin: 0 0 10px; }
+.wall-times .wt-row { padding: 2px 0; }
+.wall-times .wt-parts { justify-self: start; }
+.wall-times .wt-parts button { position: relative; }
+/* a small dot marks the part of the day it is now */
+.wt-now { position: absolute; top: 3px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .7; }
+.wall-times .wt-hint { margin: -2px 0 0 2px; }

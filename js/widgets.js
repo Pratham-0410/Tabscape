@@ -989,6 +989,33 @@ function zoneList() {
   }
   return ALL_ZONES;
 }
+// Country names people type for "time in …" (search's instant answers), where one zone fits.
+const ZONE_ALIASES = {
+  india: 'Asia/Kolkata', japan: 'Asia/Tokyo', uk: 'Europe/London', england: 'Europe/London', china: 'Asia/Shanghai',
+  uae: 'Asia/Dubai', germany: 'Europe/Berlin', france: 'Europe/Paris', italy: 'Europe/Rome', spain: 'Europe/Madrid',
+  nepal: 'Asia/Kathmandu', pakistan: 'Asia/Karachi', bangladesh: 'Asia/Dhaka', korea: 'Asia/Seoul', 'south korea': 'Asia/Seoul',
+  'new zealand': 'Pacific/Auckland', nz: 'Pacific/Auckland', netherlands: 'Europe/Amsterdam', egypt: 'Africa/Cairo',
+  'saudi arabia': 'Asia/Riyadh', thailand: 'Asia/Bangkok', philippines: 'Asia/Manila', ireland: 'Europe/Dublin',
+  sf: 'America/Los_Angeles', 'san francisco': 'America/Los_Angeles', nyc: 'America/New_York', la: 'America/Los_Angeles',
+  bangalore: 'Asia/Kolkata', bengaluru: 'Asia/Kolkata', mumbai: 'Asia/Kolkata', 'new delhi': 'Asia/Kolkata', kolkata: 'Asia/Kolkata',
+  utc: 'UTC', gmt: 'UTC',
+};
+const plainName = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** A city, country or zone name → { name, tz }, or null. Exact names first, then a clear prefix. */
+export function findZone(text) {
+  const q = plainName(text);
+  if (!q) return null;
+  if (ZONE_ALIASES[q]) {
+    const tz = ZONE_ALIASES[q];
+    const name = q.length <= 3 ? q.toUpperCase() : q.replace(/\b\w/g, (c) => c.toUpperCase()); // "UK", "New Zealand"
+    return { name, tz };
+  }
+  const list = zoneList();
+  const hit = list.find(([n]) => plainName(n) === q)
+    || list.find(([, tz]) => plainName(tz.replace(/_/g, ' ')) === q)
+    || (q.length >= 3 ? list.find(([n]) => plainName(n).startsWith(q)) : null);
+  return hit ? { name: hit[0], tz: hit[1] } : null;
+}
 function findCities(text, taken) {
   const q = text.trim().toLowerCase();
   if (!q) return [];
@@ -2115,6 +2142,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     el?.classList.add('just-added');
     setTimeout(() => el?.classList.remove('just-added'), 700);
     el?.querySelector('input')?.focus();
+    return w;
   }
 
   // Would every widget still fit if the widget area ended at `bottom` (px from the top)?
@@ -2130,6 +2158,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     return list.every((w) => w.gx == null || w.gy + cellsOf(w)[1] <= Math.max(2, rows));
   }
 
-  return { render, add, fitsAbove, reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
+  // say(text): the same small notice, for things done from elsewhere (search's "todo …").
+  return { render, add, fitsAbove, say: showNoRoom, reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
 }
 

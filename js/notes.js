@@ -241,6 +241,17 @@ export async function openNotes(id = null, { create: makeNew = false } = {}) {
   if (n) setTimeout(() => field.focus({ preventScroll: true }), 80);
 }
 
+/** Saves a new note without opening Notes (search's "note: …"). Returns the note. */
+export async function addNote(text) {
+  if (!panel || panel.hidden) loaded = false; // read it fresh: another tab may have changed notes
+  await load();
+  const n = { id: uid(), title: '', body: String(text).trim(), at: Date.now() };
+  data.list.unshift(n);
+  await persist(true);
+  if (panel && !panel.hidden) draw();
+  return n;
+}
+
 export function close() {
   if (!panel || panel.hidden) return;
   if (dropBlank()) { data.current = data.list[0]?.id || null; }

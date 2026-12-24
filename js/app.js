@@ -4,15 +4,16 @@ import {
   normalizeUrl, prettyName, scanPage, resolveIcon, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
-import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
+import { fetchCurrent, fetchForecast, searchCities, currentPosition, iconSvg, describe } from './weather.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
 import { initFeedback } from './feedback.js';
-import { createWidgetLayer, WIDGET_TYPES, isKnownWidget } from './widgets.js';
+import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
-import { openNotes, NOTES_ICON } from './notes.js';
-import { setClock24 } from './timefmt.js';
+import { openNotes, addNote, listNotes, NOTES_ICON } from './notes.js';
+import { loadEvents, loadContests } from './widgets-more.js';
+import { setClock24, fmtTime } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
 // Chrome Web Store installs carry update_url and are updated by the store. The store package leaves
@@ -21,7 +22,11 @@ const IS_STORE = !!globalThis.chrome?.runtime?.getManifest?.().update_url;
 let updater = null;
 const updaterReady = IS_STORE ? Promise.resolve() : import('./updater.js').then((m) => { updater = m; }).catch(() => {});
 const canUpdateInPlace = () => !!updater?.canUpdateInPlace();
-import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
+import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES, glassStrength, glassTint } from './palette.js';
+import { cleanSchedule, modeAt, periodKey, nextChange, MAX_SLOTS } from './automode.js';
+import { BAR_POSITIONS, normalizeBarPos, nearestEdge, isVertical } from './barpos.js';
+import { initJot } from './jot.js';
+import { PARTS, partAt, cleanWallTimes, wallForTime, forgetWall } from './daypart.js';
 
 // Built-in Notes app: a tile like any other, opening the notes overlay (newtab.html#notes).
 const NOTES_URL = new URL('newtab.html#notes', location.href).href;
@@ -42,6 +47,7 @@ const DEFAULT_SETTINGS = {
   barStyle: 'bar',     // 'bar' | 'drawer'
   barCount: 8,         // icons visible in the app bar
   barScale: 100,       // % size of the app bar and its icons
+  barPos: 'bottom',    // 'bottom' | 'top' | 'left' | 'right' (left/right stand it up)
   showAdvanced: false,
   widgetsShown: true,      // top-right button shows / hides widgets
   widgetsFree: true,       // widgets stay where dropped; false snaps them to a grid
@@ -63,6 +69,9 @@ const DEFAULT_SETTINGS = {
   clockColor: 'default', // 'default' (white, or dark on a light wallpaper) | 'white' | 'dark' | 'w0'–'w4' | 'custom'
   clockCustom: '#ffb36b',  // the colour picker's choice
   wallBlur: 0,             // 0–20: how much the wallpaper is blurred
+  glassDepth: 50,          // Look: 0 clear – 100 dark glass; 50 is the original
+  glassTint: 'none',       // Look: 'none' | 'wall' (a little of the wallpaper's colour in the glass)
+  iconShape: 'rounded',    // Look: 'rounded' | 'circle' | 'square'
   clockFade: 0,            // 0–100: how much the clock fades out toward its bottom
 };
 
@@ -112,7 +121,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'searchAnswers', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'barPos'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -181,6 +190,8 @@ function normalize(st) {
     swapSettings(st, st.settingsMode, st.activeProfile);
   }
   if (st.settings.splitModes) st.settingsMode = st.activeProfile;
+  // Switch by time of day lives on the state, not in settings, so "Separate setups" never swaps it.
+  st.autoMode = cleanSchedule(st.autoMode, st.profiles.map((p) => p.id));
   loadClock(st);
   return st;
 }
@@ -222,6 +233,8 @@ function applyTypeStyle() {
   root.setProperty('--wall-blur', st.wallBlur || 0);
   setClock24(st.clock24); // widgets, weather and Notes follow the clock's 12/24-hour choice
   root.setProperty('--bar-scale', st.barScale / 100);
+  applyLook();
+  placeBar();
   document.body.classList.toggle('clock-mini', !!st.clockMini);
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
@@ -357,6 +370,8 @@ function tick() {
     dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     document.title = 'New Tab';
     if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
+    if (booted) checkAutoMode();
+    if (booted && !switching) wallToTime();
   }
   setTimeout(tick, 1000 - now.getMilliseconds() + 5);
 }
@@ -455,7 +470,7 @@ function fitTopbar() {
     : [[], ['tb-compact'], ['tb-compact', 'tb-no-night'], ['tb-compact', 'tb-no-night', 'tb-no-widgets']];
   const fits = (lv) => {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
-    const nBtn = (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
+    const nBtn = 2 + (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1); // 2: Jot and Settings always show
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
     if (!mini) return pad + left + room + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
@@ -464,7 +479,31 @@ function fitTopbar() {
   };
   const pick = levels.find(fits) || levels[levels.length - 1];
   body.classList.add(...pick);
+  fitTopDock(smallNav);
   moveThumb(false);
+}
+
+// A bar at the top shares the row with the mode switch and the round buttons, so it only gets the
+// space between them (its icons scroll). Tight: the switch shrinks to its round button. Still too
+// tight for a few icons: the bar moves down, under the row.
+const DOCK_TOP = 18, DOCK_TOP_BELOW = 82;
+function fitTopDock(smallNav) {
+  const body = document.body, top = body.dataset.bar === 'top';
+  dock.style.maxWidth = '';
+  dock.style.marginTop = '';
+  if (!top) return;
+  const nav = $('#profiles'), W = innerWidth, gap = 14, plus = 30; // plus: the + bubble past the bar's end
+  const right = W - $('#jotBtn').getBoundingClientRect().left;
+  const roomWith = (navW) => W - 2 * (Math.max(right + plus, nav.hidden ? 0 : 26 + navW) + gap);
+  const tile = dock.querySelector('.tile')?.offsetWidth || 56;
+  const want = Math.min(dock.scrollWidth, tile * 6.5);
+  let room = roomWith(nav.offsetWidth);
+  if (room < want && !nav.hidden && !body.classList.contains('tb-compact')) {
+    body.classList.add('tb-compact');
+    room = roomWith(smallNav);
+  }
+  if (room < Math.min(want, tile * 4.5)) dock.style.marginTop = (DOCK_TOP_BELOW - DOCK_TOP) + 'px';
+  else dock.style.maxWidth = Math.round(room) + 'px';
 }
 addEventListener('resize', () => fitTopbar());
 document.addEventListener('pointerdown', (e) => {
@@ -499,6 +538,8 @@ async function switchMode(id) {
   const prev = state.activeProfile;
   stashClock();
   state.activeProfile = id;
+  const timed = wallForTime(profile().wallTimes);
+  if (timed) profile().wallpaper = timed; // its clock loads just below
   if (state.settings.splitModes) swapSettings(state, prev, id);
   loadClock();
   document.body.dataset.mode = id;
@@ -511,6 +552,7 @@ async function switchMode(id) {
   document.body.classList.add('clock-out');
   const fromW = dock.getBoundingClientRect().width;
   dockStack.classList.add('mode-out');
+  dock.classList.add('mode-out');
   widgetLayer.classList.add('mode-out');
   await wait(220);
   lastMinute = '';
@@ -525,11 +567,11 @@ async function switchMode(id) {
   requestAnimationFrame(() => widgetLayer.classList.remove('mode-out'));
   await renderDock();
   await renderContinue();
-  track.scrollLeft = 0;
+  track.scrollLeft = 0; track.scrollTop = 0;
   glideDockWidth(fromW);
   if (sdlg.open) settingsUI.refresh();
   syncAdvanced();
-  requestAnimationFrame(() => dockStack.classList.remove('mode-out'));
+  requestAnimationFrame(() => { dockStack.classList.remove('mode-out'); dock.classList.remove('mode-out'); });
   switching = false;
   addGoogleFolder();
   await wait(250); // partway into the wallpaper blend
@@ -674,7 +716,7 @@ async function renderDock() {
   if (!apps.length) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.innerHTML = 'No apps yet. Press <b>+</b> at the top right to add some';
+    e.innerHTML = 'No apps yet. Press <b>+</b> to add some';
     track.append(e);
   }
   for (const app of drawerMode ? apps.slice(0, barCount) : apps) track.append(tileFor(app));
@@ -686,6 +728,7 @@ async function renderDock() {
     setDrawer(false);
   }
   if (!apps.length) setDrawer(false);
+  if (document.body.dataset.bar === 'top') fitTopbar(); // more or fewer icons: share the top row again
   updateArrows();
   if (animate) {
     glideDockWidth(fromW);
@@ -745,22 +788,230 @@ async function applyIcon(app, res) {
 
 /* ---------- carousel scrolling ---------- */
 
+const barUpright = () => dock.classList.contains('vertical');
 function updateArrows() {
-  const max = track.scrollWidth - track.clientWidth;
-  dock.classList.toggle('overflow-l', track.scrollLeft > 4);
-  dock.classList.toggle('overflow-r', track.scrollLeft < max - 4);
+  // Standing up on a side, the bar scrolls up and down; the same classes mark "more above / below".
+  const up = barUpright();
+  const at = up ? track.scrollTop : track.scrollLeft;
+  const max = up ? track.scrollHeight - track.clientHeight : track.scrollWidth - track.clientWidth;
+  dock.classList.toggle('overflow-l', at > 4);
+  dock.classList.toggle('overflow-r', at < max - 4);
 }
 track.addEventListener('scroll', updateArrows, { passive: true });
 window.addEventListener('resize', () => { updateArrows(); hideTip(); });
-const page = () => Math.max(track.clientWidth * 0.8, 120);
-$('#arrowL').addEventListener('click', () => track.scrollBy({ left: -page() }));
-$('#arrowR').addEventListener('click', () => track.scrollBy({ left: page() }));
+const page = () => Math.max((barUpright() ? track.clientHeight : track.clientWidth) * 0.8, 120);
+const scrollBar = (by) => track.scrollBy(barUpright() ? { top: by } : { left: by });
+$('#arrowL').addEventListener('click', () => scrollBar(-page()));
+$('#arrowR').addEventListener('click', () => scrollBar(page()));
 track.addEventListener('wheel', (e) => {
+  if (barUpright()) return; // already scrolls with the wheel
   if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && track.scrollWidth > track.clientWidth) {
     e.preventDefault();
     track.scrollBy({ left: e.deltaY, behavior: 'auto' });
   }
 }, { passive: false });
+
+/* ---------- bar position: bottom, top, or standing up on a side ---------- */
+
+// At the bottom the bar sits in the stack under search and Keep watching. Anywhere else it moves
+// into its own spot (#dockHome), and Keep watching stays at the bottom with search.
+let barPlaced = null, barGlide = null, popGlide = null;
+function placeBar({ animate = false, force = false } = {}) {
+  const pos = normalizeBarPos(state.settings.barPos);
+  if (pos === barPlaced && !force) return;
+  const first = barPlaced === null;
+  barPlaced = pos;
+  const from = animate && !first && !reducedMotion() ? dock.getBoundingClientRect() : null;
+  barGlide?.cancel(); // moved again mid-glide: measure where it really lands
+  if (dock.classList.contains('open')) setDrawer(false);
+  dock.style.translate = '';
+  const home = $('#dockHome');
+  const spot = pos === 'bottom' ? dockStack : home;
+  if (dock.parentElement !== spot) spot.append(dock);
+  home.className = 'dock-home pos-' + pos;
+  for (const p of BAR_POSITIONS) dock.classList.toggle('pos-' + p, p === pos);
+  dock.classList.toggle('vertical', isVertical(pos));
+  document.body.dataset.bar = pos;
+  fitTopbar();
+  track.scrollLeft = 0; track.scrollTop = 0;
+  hideTip();
+  placeBarPop({ glide: !!from }); // the open quick settings go along (measured before the bar starts gliding)
+  if (from) {
+    const to = dock.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    barGlide = dock.animate([{ translate: `${dx}px ${dy}px`, opacity: 0.6 }, { translate: '0 0', opacity: 1 }],
+      { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  requestAnimationFrame(() => { updateArrows(); updateContinueEdges(); });
+  if (widgetsShown) updateWidgetBounds(); // widgets make room on the bar's new side
+}
+
+// Drag the bar by its grip (or the empty glass around the icons) and let go near any edge.
+const zones = $('#dockZones');
+let moveDrag = null;
+const isBarGlass = (el) => el === dock || el.classList.contains('bar-row');
+dock.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || dock.classList.contains('open')) return;
+  if (!e.target.closest('#dockGrip') && !isBarGlass(e.target)) return;
+  moveDrag = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false };
+  dock.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+dock.addEventListener('pointermove', (e) => {
+  if (!moveDrag || e.pointerId !== moveDrag.id) return;
+  const dx = e.clientX - moveDrag.x, dy = e.clientY - moveDrag.y;
+  if (!moveDrag.on) {
+    if (Math.hypot(dx, dy) < 6) return; // a click on the glass isn't a drag
+    moveDrag.on = true;
+    dock.classList.add('moving');
+    zones.classList.add('on');
+    hideTip();
+  }
+  dock.style.translate = `${dx}px ${dy}px`;
+  const edge = nearestEdge(e.clientX, e.clientY, innerWidth, innerHeight);
+  for (const z of zones.children) z.classList.toggle('near', z.dataset.edge === edge);
+});
+function endBarMove(e) {
+  if (!moveDrag || e.pointerId !== moveDrag.id) return;
+  const was = moveDrag;
+  moveDrag = null;
+  zones.classList.remove('on');
+  dock.classList.remove('moving');
+  if (!was.on) return;
+  if (e.type === 'pointerup') {
+    state.settings.barPos = nearestEdge(e.clientX, e.clientY, innerWidth, innerHeight);
+    save();
+    if (sdlg.open) settingsUI.refresh();
+  }
+  placeBar({ animate: true, force: true }); // glides from where it was dropped
+}
+dock.addEventListener('pointerup', endBarMove);
+dock.addEventListener('pointercancel', endBarMove);
+
+// Rest the pointer on the grip for a moment and the bar's settings open right there:
+// where it sits, its style, size and how many icons show. Dragging the grip still moves it.
+const GRIP_HOLD_MS = 1000;
+const barPop = $('#barPop');
+const grip = $('#dockGrip');
+let gripTimer = 0, popCloseTimer = 0;
+const POS_ICONS = {
+  bottom: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7 16.5h10"/>',
+  top: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7 7.5h10"/>',
+  left: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.5 7v10"/>',
+  right: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M16.5 7v10"/>',
+};
+function barPopSet(key, value) {
+  state.settings[key] = value;
+  save();
+  if (key === 'barPos') {
+    drawBarPop();
+    holdBarPop(); // the panel moves out from under the pointer: that isn't leaving it
+    placeBar({ animate: true });
+    if (sdlg.open) settingsUI.refresh();
+    return;
+  }
+  if (key === 'barScale') applyTypeStyle();
+  else renderDock();
+  if (sdlg.open) settingsUI.refresh();
+  drawBarPop();
+  requestAnimationFrame(() => placeBarPop());
+}
+// The white part of a slider's line, up to its knob.
+const fillRange = (r) => r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min)) * 100 + '%');
+function drawBarPop() {
+  const st = state.settings;
+  const pos = normalizeBarPos(st.barPos);
+  const seg = (key, opts, cur) => `<div class="s-seg" role="radiogroup">${opts.map(([v, label, icon]) =>
+    `<button type="button" role="radio" data-key="${key}" data-value="${v}" aria-checked="${v === cur}" ${icon ? `title="${label}" aria-label="${label}"` : ''}>${icon || label}</button>`).join('')}</div>`;
+  const posBtns = BAR_POSITIONS.map((p) => [p, p[0].toUpperCase() + p.slice(1),
+    `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${POS_ICONS[p]}</g></svg>`]);
+  barPop.innerHTML = `
+    <div class="bp-row"><span>Position</span>${seg('barPos', posBtns, pos)}</div>
+    <div class="bp-row"><span>Style</span>${seg('barStyle', [['bar', 'Bar'], ['drawer', 'Drawer']], st.barStyle === 'drawer' ? 'drawer' : 'bar')}</div>
+    <label class="bp-row"><span>Size</span><input type="range" data-key="barScale" min="70" max="150" step="1" value="${st.barScale}"><output>${st.barScale}%</output></label>
+    <label class="bp-row"><span>Icons shown</span><input type="range" data-key="barCount" min="3" max="16" step="1" value="${st.barCount}"><output>${st.barCount}</output></label>
+    <div class="bp-foot"><span>Drag the grip to move the bar</span><button type="button" class="bp-more">All settings</button></div>`;
+  barPop.querySelectorAll('input[type=range]').forEach(fillRange);
+}
+barPop.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-key]');
+  if (b) { barPopSet(b.dataset.key, b.dataset.value); return; }
+  if (e.target.closest('.bp-more')) { closeBarPop(); openSettings(); }
+});
+barPop.addEventListener('input', (e) => {
+  const r = e.target.closest('input[data-key]');
+  if (!r) return;
+  const v = +r.value;
+  fillRange(r);
+  r.nextElementSibling.textContent = r.dataset.key === 'barScale' ? v + '%' : String(v);
+  state.settings[r.dataset.key] = v;
+  if (r.dataset.key === 'barScale') applyTypeStyle(); else renderDock();
+  // The panel stays put while you drag (it would slide out from under the pointer) and settles on 'change'.
+});
+barPop.addEventListener('change', () => { save(); holdBarPop(); placeBarPop({ glide: !reducedMotion() }); if (sdlg.open) settingsUI.refresh(); });
+// Opens toward the middle of the screen, next to the grip, and never off screen.
+function placeBarPop({ glide = false } = {}) {
+  if (barPop.hidden) return;
+  const was = glide ? barPop.getBoundingClientRect() : null;
+  popGlide?.cancel();
+  const pos = normalizeBarPos(state.settings.barPos);
+  const g = grip.getBoundingClientRect(), d = dock.getBoundingClientRect();
+  const w = barPop.offsetWidth, h = barPop.offsetHeight, m = 12;
+  let x, y;
+  if (pos === 'bottom') { x = g.left + g.width / 2 - w / 2; y = d.top - h - m - 6; }
+  else if (pos === 'top') { x = g.left + g.width / 2 - w / 2; y = d.bottom + m + 6; }
+  else if (pos === 'left') { x = d.right + m + 6; y = g.top + g.height / 2 - h / 2; }
+  else { x = d.left - w - m - 6; y = g.top + g.height / 2 - h / 2; }
+  barPop.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  barPop.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+  barPop.dataset.side = pos;
+  if (!was) return;
+  const now = barPop.getBoundingClientRect();
+  popGlide = barPop.animate([{ translate: `${was.left - now.left}px ${was.top - now.top}px` }, { translate: '0 0' }],
+    { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function openBarPop() {
+  if (moveDrag || dock.classList.contains('open') || document.querySelector('dialog[open]')) return;
+  hideTip();
+  drawBarPop();
+  barPop.hidden = false;
+  placeBarPop();
+  dock.classList.add('pop-open');
+  if (!reducedMotion()) barPop.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function closeBarPop() {
+  clearTimeout(popCloseTimer);
+  if (barPop.hidden) return;
+  barPop.hidden = true;
+  dock.classList.remove('pop-open');
+}
+grip.addEventListener('pointerenter', () => {
+  clearTimeout(popCloseTimer);
+  clearTimeout(gripTimer);
+  if (barPop.hidden) gripTimer = setTimeout(openBarPop, GRIP_HOLD_MS);
+});
+grip.addEventListener('pointerleave', () => clearTimeout(gripTimer));
+grip.addEventListener('pointerdown', () => { clearTimeout(gripTimer); closeBarPop(); }); // a drag, not a hover
+// Leaving both the panel and the bar closes it, after a short grace so crossing the gap is fine.
+// After a move from the panel itself it waits longer, so you can reach it in its new place.
+let popHeldUntil = 0;
+function holdBarPop() {
+  popHeldUntil = Date.now() + 600; // while it glides
+  clearTimeout(popCloseTimer);
+  popCloseTimer = setTimeout(closeBarPop, 5000);
+}
+const popStay = () => { if (Date.now() > popHeldUntil) clearTimeout(popCloseTimer); };
+const popLeave = (e) => { if (e.buttons || Date.now() < popHeldUntil) return; // mid-drag on a slider, or gliding
+  clearTimeout(popCloseTimer); popCloseTimer = setTimeout(closeBarPop, 450); };
+barPop.addEventListener('pointerenter', popStay);
+barPop.addEventListener('pointerleave', popLeave);
+dock.addEventListener('pointerenter', () => { if (!barPop.hidden) popStay(); });
+dock.addEventListener('pointerleave', (e) => { if (!barPop.hidden) popLeave(e); });
+document.addEventListener('pointerdown', (e) => { if (!barPop.hidden && !barPop.contains(e.target) && !dock.contains(e.target)) closeBarPop(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !barPop.hidden) closeBarPop(); });
+barPop.addEventListener('pointermove', popStay); // in case it landed under a resting pointer
+addEventListener('resize', () => placeBarPop());
 
 /* ---------- name tooltip ---------- */
 
@@ -769,11 +1020,20 @@ function showTip(tile) {
   const label = app ? app.name : tile.getAttribute('aria-label');
   if (!label) return;
   tip.textContent = label;
+  // The name shows on the open side of the bar: above it at the bottom, below it at the top,
+  // and beside it when it stands on the left or right.
   const r = tile.getBoundingClientRect();
-  const wrap = tip.parentElement.getBoundingClientRect();
   const bar = dock.getBoundingClientRect();
-  tip.style.left = (r.left + r.width / 2 - wrap.left) + 'px';
-  tip.style.bottom = (wrap.bottom - bar.top + 12) + 'px';
+  const pos = normalizeBarPos(state.settings.barPos);
+  tip.dataset.side = pos;
+  const at = {
+    bottom: [r.left + r.width / 2, bar.top - 12],
+    top: [r.left + r.width / 2, bar.bottom + 12],
+    left: [bar.right + 12, r.top + r.height / 2],
+    right: [bar.left - 12, r.top + r.height / 2],
+  }[pos];
+  tip.style.left = at[0] + 'px';
+  tip.style.top = at[1] + 'px';
   tip.classList.add('show');
 }
 const hideTip = () => tip.classList.remove('show');
@@ -802,14 +1062,16 @@ document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea')) return;
   const open = dock.classList.contains('open');
   if (e.key === 'Escape' && open) { setDrawer(false); $('#drawerBtn')?.focus(); return; }
-  if (e.key === 'ArrowUp' && state.settings.barStyle === 'drawer' && !open && dock.contains(document.activeElement)) {
+  const upright = barUpright();
+  if (e.key === 'ArrowUp' && !upright && state.settings.barStyle === 'drawer' && !open && dock.contains(document.activeElement)) {
     e.preventDefault(); setDrawer(true, { focus: true }); return;
   }
   const tiles = allTiles();
   const i = tiles.indexOf(document.activeElement);
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+  const fwd = upright ? 'ArrowDown' : 'ArrowRight', back = upright ? 'ArrowUp' : 'ArrowLeft';
+  if ((e.key === fwd || e.key === back) && (!upright || dock.contains(document.activeElement))) {
     e.preventDefault();
-    const step = e.key === 'ArrowRight' ? 1 : -1;
+    const step = e.key === fwd ? 1 : -1;
     const next = i < 0 ? (step > 0 ? 0 : tiles.length - 1) : Math.min(tiles.length - 1, Math.max(0, i + step));
     tiles[next]?.focus();
   } else if (e.key === 'Delete' && i >= 0 && tiles[i].dataset.id) {
@@ -838,12 +1100,16 @@ dock.addEventListener('dragover', (e) => {
   clearDropMarks();
   if (t && t.dataset.id !== dragId) {
     const r = t.getBoundingClientRect();
-    t.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after');
+    const before = barUpright() ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2;
+    t.classList.add(before ? 'drop-before' : 'drop-after');
   }
-  // auto-scroll the bar near its edges
+  // auto-scroll the bar near its ends
   if (track.contains(e.target)) {
     const tr = track.getBoundingClientRect();
-    if (e.clientX < tr.left + 40) track.scrollLeft -= 12;
+    if (barUpright()) {
+      if (e.clientY < tr.top + 40) track.scrollTop -= 12;
+      else if (e.clientY > tr.bottom - 40) track.scrollTop += 12;
+    } else if (e.clientX < tr.left + 40) track.scrollLeft -= 12;
     else if (e.clientX > tr.right - 40) track.scrollLeft += 12;
   }
 });
@@ -1448,6 +1714,7 @@ const ICON = {
   wallpaper: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-8 4 5 2.5-3L21 18z"/><circle cx="16.5" cy="7" r="1.6"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></svg>',
+  look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M3.5 13.5c4-3 8.5-3 17 0" stroke-linecap="round"/></svg>',
   bar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="2.5"/><rect x="5" y="4" width="5" height="5" rx="1.5"/><rect x="14" y="4" width="5" height="5" rx="1.5"/></svg>',
   watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10 9l4 2-4 2z" fill="currentColor"/><path d="M8 20h8" stroke-linecap="round"/></svg>',
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M8.5 2.5v1M3 8h1M4.6 4.1l.7.7"/><path d="M8 19h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 19z"/></svg>',
@@ -1466,12 +1733,12 @@ const SETTINGS = [
     id: 'wallpaper',
     title: 'Wallpaper',
     icon: ICON.wallpaper,
-    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${state.settings.wallBlur ? ' · blurred' : ''}`,
+    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${timeWalls() ? ' · changes with the time' : ''}${state.settings.wallBlur ? ' · blurred' : ''}`,
     items: [
       {
         type: 'custom',
-        render: (el) => { el.innerHTML = '<div class="s-hint wall-for" id="wallFor"></div><div class="wall-grid" id="wallGrid"></div>'; },
-        refresh: () => { $('#wallFor').textContent = modesOn() ? `Wallpaper for ${profile().name} mode` : 'Wallpaper'; renderWallGrid(); },
+        render: (el) => { el.innerHTML = '<div class="s-hint wall-for" id="wallFor"></div><div class="wall-times" id="wallTimes"></div><div class="wall-grid" id="wallGrid"></div>'; },
+        refresh: () => { $('#wallFor').textContent = modesOn() ? `Wallpaper for ${profile().name} mode` : 'Wallpaper'; renderWallTimes(); renderWallGrid(); },
       },
       {
         type: 'custom',
@@ -1489,6 +1756,30 @@ const SETTINGS = [
         refresh: () => renderEngineRow(),
       },
       { type: 'slider', key: 'wallBlur', label: 'Wallpaper blur', advanced: true, min: 0, max: 20, step: 1, format: (v) => (+v ? String(v) : 'Off'), onChange: () => applyTypeStyle() },
+    ],
+  },
+  {
+    id: 'look',
+    title: 'Look',
+    icon: ICON.look,
+    summary: () => `Glass ${state.settings.glassDepth ?? 50}${state.settings.glassTint === 'wall' ? ' · tinted' : ''} · ${{ rounded: 'Rounded', circle: 'Circle', square: 'Square' }[state.settings.iconShape] || 'Rounded'} icons`,
+    items: [
+      {
+        type: 'slider', key: 'glassDepth', label: 'Glass', min: 0, max: 100, step: 1,
+        hint: 'How see-through the bar, search and widgets are',
+        format: (v) => (+v === 50 ? 'Default' : +v < 50 ? 'Clearer' : 'Darker'), onChange: () => applyTypeStyle(),
+      },
+      {
+        type: 'segment', key: 'glassTint', label: 'Tint',
+        hint: () => (state.settings.glassTint === 'wall' ? 'A little of the wallpaper’s colour in the glass' : 'Plain dark glass'),
+        options: [{ value: 'none', label: 'None' }, { value: 'wall', label: 'From wallpaper' }],
+        onChange: () => applyTypeStyle(),
+      },
+      {
+        type: 'segment', key: 'iconShape', label: 'Icon shape',
+        options: [{ value: 'rounded', label: 'Rounded' }, { value: 'circle', label: 'Circle' }, { value: 'square', label: 'Square' }],
+        onChange: () => applyTypeStyle(),
+      },
     ],
   },
   {
@@ -1565,6 +1856,11 @@ const SETTINGS = [
         get: () => !!state.settings.searchNewTab, set: (v) => { state.settings.searchNewTab = v; save(); },
       },
       {
+        type: 'toggle', label: 'Instant answers', when: () => searchShown(),
+        hint: 'Sums, units and world time as you type, like 12*8 or 5 km in miles. Enter copies',
+        get: () => state.settings.searchAnswers !== false, set: (v) => { state.settings.searchAnswers = v; save(); }, onChange: () => searchUI.refresh(),
+      },
+      {
         type: 'toggle', label: 'Start typing anywhere', advanced: true, when: () => searchShown(),
         hint: 'Typing on the page jumps into search. / always works',
         get: () => state.settings.searchAnywhere !== false, set: (v) => { state.settings.searchAnywhere = v; save(); },
@@ -1587,6 +1883,12 @@ const SETTINGS = [
         hint: () => (state.settings.barStyle === 'drawer' ? 'First apps in the bar, the arrow opens the rest' : 'Scrolls sideways when apps don’t fit'),
         options: [{ value: 'bar', label: 'Bar' }, { value: 'drawer', label: 'Drawer' }],
         onChange: () => renderDock(),
+      },
+      {
+        type: 'segment', key: 'barPos', label: 'Position',
+        hint: 'Or drag the bar by its edge to any side of the screen',
+        options: [{ value: 'bottom', label: 'Bottom' }, { value: 'top', label: 'Top' }, { value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }],
+        onChange: () => placeBar({ animate: true }),
       },
       { type: 'slider', key: 'barScale', label: 'Bar size', min: 70, max: 150, step: 1, format: pct, onChange: () => applyTypeStyle() },
       { type: 'slider', key: 'barCount', label: 'Icons shown', min: 3, max: 16, step: 1, advanced: true, onChange: () => renderDock() },
@@ -1688,13 +1990,24 @@ const SETTINGS = [
     summary: () => {
       if (!modesOn()) return 'One mode';
       const n = state.profiles.length;
-      return `${n} modes · ${state.settings.splitModes ? 'separate setups' : 'shared setup'}`;
+      return `${n} modes · ${state.autoMode.on ? 'by time of day' : state.settings.splitModes ? 'separate setups' : 'shared setup'}`;
     },
     items: [
       {
         type: 'toggle', key: 'modesOn', label: 'Mode switcher',
         hint: () => (modesOn() ? 'Switch between Chill, Work and any extra modes from the top left' : `Off: one mode, using your ${profile().name} apps and wallpaper`),
         onChange: () => { renderProfiles(); syncAdvanced(); renderContinue(); applyWallpaper(); },
+      },
+      {
+        type: 'toggle', label: 'Switch by time of day', when: modesOn,
+        hint: () => (state.autoMode.on ? 'Changes mode by itself at these times. A mode you pick stays until the next change' : 'Off: you switch modes yourself'),
+        get: () => !!state.autoMode.on,
+        set: (v) => { state.autoMode.on = v; if (v) state.autoModeKey = null; save(); },
+      },
+      {
+        type: 'custom', when: () => modesOn() && state.autoMode.on,
+        render: renderSchedule,
+        refresh: (el) => { if (!el.contains(document.activeElement)) renderSchedule(el); },
       },
       {
         type: 'custom', advanced: true, when: modesOn,
@@ -1905,7 +2218,7 @@ function openSettings() {
 function closeSettings() {
   if (!sdlg.open || !sdlg.classList.contains('in')) return;
   sdlg.classList.remove('in');
-  const done = () => { if (!sdlg.classList.contains('in')) sdlg.close(); };
+  const done = () => { if (!sdlg.classList.contains('in') && sdlg.open) { sdlg.close(); checkAutoMode(); } };
   sdlg.addEventListener('transitionend', done, { once: true });
   setTimeout(done, 480);
 }
@@ -1938,6 +2251,7 @@ function renderModeList() {
       if (state.activeProfile === p.id) await switchMode('chill');
       state.profiles = state.profiles.filter((x) => x !== p);
       delete state.modeSettings?.[p.id];
+      state.autoMode = cleanSchedule(state.autoMode, state.profiles.map((x) => x.id)); // its times go too
       await store.remove(p.apps.map((a) => 'icon:' + a.id));
       save(); renderProfiles(); settingsUI.refresh();
     });
@@ -1980,6 +2294,144 @@ async function addPresetMode(pre) {
   if (state.activeProfile !== id) return;
   if (state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); }
   for (const t of pre.widgets) widgets.add(t);
+}
+
+/* ======================= switch by time of day ======================= */
+
+// The schedule itself (and its tests) is in js/automode.js. Here: when to apply it, and its settings.
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const modeName = (id) => state.profiles.find((p) => p.id === id)?.name || 'Mode';
+
+/** The mode to switch to now, once per scheduled stretch, or null. */
+function autoTarget(now = new Date()) {
+  const am = state.autoMode;
+  if (!am?.on || !modesOn()) return null;
+  const mode = modeAt(am, now);
+  if (!mode || !state.profiles.some((p) => p.id === mode)) return null;
+  const key = periodKey(am, now);
+  return key === state.autoModeKey ? null : { mode, key };
+}
+
+/** On a new tab, start straight in the scheduled mode (no switch animation). True if state changed. */
+function autoModeAtBoot() {
+  const t = autoTarget();
+  if (!t) return false;
+  state.autoModeKey = t.key;
+  if (t.mode !== state.activeProfile) {
+    const prev = state.activeProfile;
+    stashClock();
+    state.activeProfile = t.mode;
+    if (state.settings.splitModes) swapSettings(state, prev, t.mode);
+    loadClock();
+  }
+  return true;
+}
+
+/** Each minute (and when the tab comes back): switch if a new stretch has begun. Never mid-typing. */
+function checkAutoMode() {
+  if (!state || switching || sdlg.open || document.querySelector('dialog[open]')) return;
+  const a = document.activeElement;
+  if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return; // tries again next minute
+  const t = autoTarget();
+  if (!t) return;
+  state.autoModeKey = t.key;
+  if (t.mode === state.activeProfile) save();
+  else switchMode(t.mode);
+}
+
+function whenLabel(at, now) {
+  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
+  const t = fmtTime(at);
+  return days === 0 ? t : days === 1 ? `tomorrow ${t}` : `${DAY_NAMES[at.getDay()]} ${t}`;
+}
+function scheduleStatus() {
+  const am = state.autoMode, now = new Date();
+  const cur = modeAt(am, now), next = nextChange(am, now);
+  if (!cur && !next) return 'Add a time to get started';
+  const a = cur ? `${modeName(cur)} now` : 'No mode set for now';
+  if (!next) return a;
+  return `${a} · ${next.mode ? modeName(next.mode) : 'Your choice'} from ${whenLabel(next.at, now)}`;
+}
+
+function renderSchedule(el) {
+  const am = state.autoMode;
+  el.classList.add('am-custom');
+  el.innerHTML = `<div class="s-label"><div class="s-title">Schedule</div><div class="s-hint am-status"></div></div>
+    <div class="am-list"></div>
+    <div class="am-foot"><button type="button" class="btn sm ghost am-add"></button>
+      <label class="am-other"><span>Other times</span></label></div>`;
+  const status = () => { el.querySelector('.am-status').textContent = scheduleStatus(); };
+  const changed = () => { save(); status(); };
+  const modeSelect = (value, onPick, extra = []) => {
+    const sel = document.createElement('select');
+    sel.className = 's-select am-sel';
+    for (const [v, label] of [...extra, ...state.profiles.map((p) => [p.id, p.name])]) {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      sel.append(o);
+    }
+    sel.value = value;
+    sel.addEventListener('change', () => onPick(sel.value));
+    return sel;
+  };
+  const list = el.querySelector('.am-list');
+  am.slots.forEach((slot, i) => {
+    const row = document.createElement('div');
+    row.className = 'am-slot';
+    const line = document.createElement('div');
+    line.className = 'am-line';
+    const sel = modeSelect(slot.mode, (v) => { slot.mode = v; changed(); });
+    sel.setAttribute('aria-label', 'Mode');
+    const time = (key, label) => {
+      const t = document.createElement('input');
+      t.type = 'time'; t.className = 's-input am-time'; t.value = slot[key]; t.required = true;
+      t.setAttribute('aria-label', label);
+      t.addEventListener('change', () => {
+        if (/^\d\d:\d\d$/.test(t.value)) { slot[key] = t.value; changed(); } else t.value = slot[key];
+      });
+      return t;
+    };
+    const to = document.createElement('span');
+    to.className = 'am-to'; to.textContent = 'to';
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'am-del'; del.innerHTML = X_ICON;
+    del.setAttribute('aria-label', 'Remove this time');
+    del.addEventListener('click', () => { am.slots.splice(i, 1); save(); renderSchedule(el); });
+    line.append(sel, time('from', 'From'), to, time('to', 'To'), del);
+    const days = document.createElement('div');
+    days.className = 'am-days';
+    days.setAttribute('role', 'group');
+    days.setAttribute('aria-label', 'Days');
+    for (const d of DAY_ORDER) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = DAY_NAMES[d].slice(0, 2);
+      b.title = DAY_NAMES[d];
+      b.setAttribute('aria-pressed', String(slot.days.includes(d)));
+      b.addEventListener('click', () => {
+        slot.days = slot.days.includes(d) ? slot.days.filter((x) => x !== d) : [...slot.days, d].sort((x, y) => x - y);
+        b.setAttribute('aria-pressed', String(slot.days.includes(d)));
+        changed();
+      });
+      days.append(b);
+    }
+    row.append(line, days);
+    list.append(row);
+  });
+  const add = el.querySelector('.am-add');
+  const full = am.slots.length >= MAX_SLOTS;
+  add.textContent = full ? `You have ${MAX_SLOTS} times` : 'Add a time';
+  add.disabled = full;
+  add.addEventListener('click', () => {
+    const mode = state.profiles.find((p) => p.id !== am.otherwise)?.id || state.profiles[0].id;
+    am.slots.push({ mode, days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' });
+    save(); renderSchedule(el);
+  });
+  const other = modeSelect(am.otherwise, (v) => { am.otherwise = v; changed(); }, [['', 'Leave as is']]);
+  other.setAttribute('aria-label', 'Mode at other times');
+  el.querySelector('.am-other').append(other);
+  status();
 }
 
 /* ============================ wallpaper ============================ */
@@ -2070,7 +2522,18 @@ let wallPalette = [];
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
   applyClockColor();
+  applyLook(); // a tinted glass follows the new wallpaper
   if (sdlg.open) settingsUI.refresh();
+}
+
+// Settings → Look: how see-through the glass is, an optional wallpaper tint, and icon shape.
+const ICON_ROUND = { rounded: 0.24, circle: 0.5, square: 0.14 };
+function applyLook() {
+  const st = state.settings, root = document.documentElement.style;
+  root.setProperty('--glass-k', glassStrength(st.glassDepth ?? 50).toFixed(3));
+  if (st.glassTint === 'wall' && wallPalette[0]) root.setProperty('--glass-tint', glassTint(wallPalette[0]));
+  else root.removeProperty('--glass-tint'); // each surface keeps its own dark colour
+  root.setProperty('--tile-round', ICON_ROUND[st.iconShape] ?? ICON_ROUND.rounded);
 }
 
 /** The clock's colour: Default (the usual soft white), Dark, a wallpaper colour, or your own. */
@@ -2257,8 +2720,50 @@ function useWallpaper(id) {
   applyWallpaper(null, { rise: true });
 }
 
+// Wallpaper by time of day (js/daypart.js): when the part of the day changes, the mode's
+// wallpaper for it fades in the usual way, with the clock you set for that picture.
+function wallToTime() {
+  const id = wallForTime(profile().wallTimes);
+  if (id && id !== wallKey(profile())) useWallpaper(id);
+}
+
 /* wallpaper settings */
 let thumbUrls = [];
+let wallPart = null; // which part of the day the picker is choosing for (null = the current one)
+const timeWalls = () => !!profile().wallTimes?.on;
+function renderWallTimes() {
+  const box = $('#wallTimes');
+  if (!box) return;
+  const wt = cleanWallTimes(profile().wallTimes);
+  const now = partAt();
+  const sel = wallPart || now;
+  box.innerHTML = `
+    <label class="s-toggle-wrap wt-row"><div class="s-label"><div class="s-title">Change with time of day</div>
+      <div class="s-hint">${wt.on ? 'Morning, day, evening and night each have their own' : 'A different wallpaper for each part of the day'}</div></div>
+      <input type="checkbox" class="toggle" ${wt.on ? 'checked' : ''}></label>
+    ${wt.on ? `<div class="s-seg wt-parts" role="radiogroup" aria-label="Choose a wallpaper for">${PARTS.map((p) =>
+      `<button type="button" role="radio" data-part="${p.id}" aria-checked="${p.id === sel}">${p.label}${p.id === now ? '<i class="wt-now" title="Now"></i>' : ''}</button>`).join('')}</div>
+    <div class="s-hint wt-hint">${PARTS.find((p) => p.id === sel).label} from ${fmtTime(new Date(2000, 0, 1, PARTS.find((p) => p.id === sel).from), { minutes: 'auto' })}. Pick its wallpaper below.</div>` : ''}`;
+}
+document.addEventListener('change', (e) => {
+  if (!e.target.closest('#wallTimes') || e.target.type !== 'checkbox') return;
+  const p = profile();
+  p.wallTimes = { ...cleanWallTimes(p.wallTimes), on: e.target.checked };
+  wallPart = null;
+  save();
+  wallToTime();
+  renderWallTimes();
+  renderWallGrid();
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#wallTimes [data-part]');
+  if (!b) return;
+  wallPart = b.dataset.part;
+  renderWallTimes();
+  renderWallGrid();
+});
+// The wallpaper the grid shows as chosen: the picked part of the day's, or the one on screen.
+const gridPick = () => (timeWalls() ? cleanWallTimes(profile().wallTimes)[wallPart || partAt()] : profile().wallpaper || 'builtin');
 async function renderWallGrid() {
   const grid = $('#wallGrid');
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
@@ -2272,7 +2777,7 @@ async function renderWallGrid() {
     b.type = 'button';
     b.className = 'wall-item';
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id));
+    b.setAttribute('aria-checked', String(gridPick() === it.id));
     b.title = it.name;
     const im = document.createElement('img'); im.src = it.thumb; im.alt = '';
     const nm = document.createElement('span'); nm.className = 'wi-name'; nm.textContent = it.name;
@@ -2285,7 +2790,9 @@ async function renderWallGrid() {
         e.stopPropagation();
         if (!(await uiConfirm({ title: `Delete “${it.name}”?`, message: 'Modes using it switch back to Mountains.', confirmLabel: 'Delete wallpaper', danger: true }))) return;
         await deleteWallpaper(it.id);
-        for (const p of state.profiles) if (p.wallpaper === it.id) {
+        for (const p of state.profiles) {
+          if (p.wallTimes) p.wallTimes = forgetWall(p.wallTimes, it.id);
+          if (p.wallpaper !== it.id) continue;
           if (p.wallClocks) delete p.wallClocks[it.id];
           p.wallpaper = 'builtin';
         }
@@ -2297,8 +2804,14 @@ async function renderWallGrid() {
       b.append(x);
     }
     b.addEventListener('click', () => {
-      useWallpaper(it.id);
-      grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id && el === b)));
+      if (timeWalls()) {
+        // Choosing for a part of the day: saved for it, and shown now if that part is now.
+        const p = profile(), part = wallPart || partAt();
+        p.wallTimes = { ...cleanWallTimes(p.wallTimes), [part]: it.id };
+        save();
+        if (part === partAt()) useWallpaper(it.id);
+      } else useWallpaper(it.id);
+      grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String(el === b)));
     });
     grid.append(b);
   }
@@ -2712,6 +3225,116 @@ function watchCard(svc, rec) {
 
 /* ============================ search ============================ */
 
+/* ================== answers about your day (search) ================== */
+
+// The search bar's answers (js/assist.js) read this snapshot. To-dos, modes and the schedule come
+// straight from the state; the rest loads the first time a question needs it, then refreshes in the
+// background when it gets old. Every part stays on this computer: the only requests are the ones
+// these features already make (Open-Meteo, your calendar's address, the contest sites).
+const ASSIST_TTL = { weather: 15 * 60e3, events: 10 * 60e3, contests: 30 * 60e3, notes: 0, watch: 0 };
+const assistParts = {}; // part -> { value, at }
+const assistBusy = new Set();
+
+const allProfilesCurrentFirst = () => [profile(), ...state.profiles.filter((p) => p !== profile())];
+const todoWidgets = () => allProfilesCurrentFirst().flatMap((p) => (p.widgets || []).filter((w) => w.type === 'todo').map((w) => ({ w, p })));
+
+async function loadAssistPart(part) {
+  if (part === 'notes') return listNotes();
+  if (part === 'watch') {
+    const got = await store.get(WATCH_SERVICES.map((svc) => watchKey(svc.id)));
+    return WATCH_SERVICES.map((svc) => ({ svc, rec: got[watchKey(svc.id)] }))
+      .filter(({ svc, rec }) => state.settings[svc.setting] !== false && rec?.url && rec.duration
+        && rec.position / rec.duration < 0.95 && Date.now() - rec.updatedAt < WATCH_MAX_AGE)
+      .sort((a, b) => b.rec.updatedAt - a.rec.updatedAt)
+      .map(({ svc, rec }) => ({ title: rec.title, url: rec.url, service: svc.name, episode: episodeLabel(rec), position: rec.position, duration: rec.duration }));
+  }
+  if (part === 'weather') {
+    if (!state.settings.weatherLoc) return null;
+    try {
+      const c = await weatherCoords();
+      if (!c) return null;
+      return { ...(await fetchForecast(c.lat, c.lon, state.settings.weatherUnit)), place: c.name || '' };
+    } catch { return false; }
+  }
+  if (part === 'events') {
+    const urls = [...new Set(state.profiles.flatMap((p) => (p.widgets || []).filter((w) => w.type === 'agenda' && w.data?.url).map((w) => w.data.url)))];
+    if (!urls.length) return null;
+    const got = await Promise.allSettled(urls.map((u) => loadEvents(u)));
+    if (got.every((g) => g.status === 'rejected')) return false;
+    return got.flatMap((g) => (g.status === 'fulfilled' ? g.value : []));
+  }
+  if (part === 'contests') {
+    try { return (await loadContests()).list; } catch { return null; }
+  }
+  return null;
+}
+function needAssist(part) {
+  if (assistBusy.has(part)) return;
+  assistBusy.add(part);
+  loadAssistPart(part)
+    .then((value) => { assistParts[part] = { value, at: Date.now(), key: partKey(part) }; }, (err) => { note('answer data', part, err); })
+    .finally(() => { assistBusy.delete(part); searchUI.refresh(); });
+}
+// What a part was loaded for: a new location, unit or calendar loads it again.
+function partKey(part) {
+  if (part === 'weather') return JSON.stringify([state.settings.weatherLoc, state.settings.weatherUnit]);
+  if (part === 'events') return state.profiles.flatMap((p) => (p.widgets || []).filter((w) => w.type === 'agenda').map((w) => w.data?.url || '')).join(' ');
+  return '';
+}
+const assistValue = (part) => {
+  const hit = assistParts[part];
+  if (!hit || hit.key !== partKey(part)) return undefined;
+  if (Date.now() - hit.at > ASSIST_TTL[part]) needAssist(part); // old: answer from it, refresh behind
+  return hit.value;
+};
+
+function assistData() {
+  return {
+    weather: assistValue('weather'), describe,
+    notes: assistValue('notes'), watch: assistValue('watch'),
+    events: assistValue('events'), contests: assistValue('contests'),
+    todos: todoWidgets().map(({ w }) => ({ title: w.data?.title || 'To-do', items: w.data?.items || [] })),
+    modes: modesOn() ? state.profiles.map((p) => ({ id: p.id, name: p.name })) : [],
+    activeMode: state.activeProfile,
+    schedule: state.autoMode,
+  };
+}
+
+async function runAssistAction(act) {
+  if (act.type === 'todo-add') {
+    let hit = todoWidgets()[0];
+    if (!hit) { // no list anywhere yet: start one in this mode
+      const w = widgets.add('todo');
+      if (!w) return; // no room: the widget layer already said so
+      hit = { w, p: profile() };
+    }
+    const d = hit.w.data;
+    const item = { id: uid(), text: act.text, done: false };
+    d.items = d.items || [];
+    if (d.newOnTop) d.items.unshift(item); else d.items.push(item);
+    save();
+    if (hit.p === profile()) widgets.reset();
+    widgets.say(hit.p === profile() ? `Added to ${d.title || 'To-do'}` : `Added to ${d.title || 'To-do'} in ${hit.p.name}`);
+  } else if (act.type === 'note-add') {
+    await addNote(act.text);
+    delete assistParts.notes;
+    widgets.say('Saved to Notes');
+  } else if (act.type === 'reminder-add') {
+    await jot.addReminder(act.text, act.at);
+    widgets.say(`Reminder set for ${act.when}`);
+  } else if (act.type === 'open-notes') {
+    openNotes(act.id || null);
+  } else if (act.type === 'mode') {
+    if (state.profiles.some((p) => p.id === act.id)) switchMode(act.id);
+  } else if (act.type === 'settings') {
+    openSettings();
+  }
+}
+store.onChange((changes) => {
+  if (changes.notes) delete assistParts.notes;
+  if (Object.keys(changes).some((k) => k.startsWith('watch:'))) delete assistParts.watch;
+});
+
 const searchEl = $('#search');
 let tabEngine = null;
 const searchUI = createSearch({
@@ -2723,6 +3346,10 @@ const searchUI = createSearch({
     return order.flatMap((p) => p.apps).filter((a) => (seen.has(a.url) ? false : seen.add(a.url)));
   },
   iconFor: (a) => iconSrc(a),
+  findZone,
+  getData: () => (state ? assistData() : {}),
+  onNeed: needAssist,
+  onAction: (act) => runAssistAction(act).catch((err) => note('answer action', err)),
   // With "Remember last service" off, a pick in the bar lasts for this tab only.
   getEngine: () => tabEngine || state?.settings?.searchEngine || 'google',
   setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },
@@ -2731,6 +3358,7 @@ const searchUI = createSearch({
     newTab: !!state?.settings?.searchNewTab,
     anywhere: state?.settings?.searchAnywhere !== false,
     hints: state?.settings?.searchHints !== false,
+    answers: state?.settings?.searchAnswers !== false,
   }),
 });
 function applySearchOn() {
@@ -2749,7 +3377,8 @@ function updateWidgetBounds() {
   if (state) widgets.render(); // the grid ends just above the bar
 }
 addEventListener('resize', updateWidgetBounds);
-new ResizeObserver(updateWidgetBounds).observe(dockStack);
+const boundsWatcher = new ResizeObserver(updateWidgetBounds);
+boundsWatcher.observe(dockStack);
 // Opening a tab: the widgets are placed once, with everything around them ready, then fade in.
 let widgetsShown = false;
 function showWidgetsFirst() {
@@ -2781,12 +3410,21 @@ const widgets = createWidgetLayer({
     const topEl = $('#profiles').hidden ? $('#settingsBtn') : $('#profiles');
     const right = $('#settingsBtn').getBoundingClientRect().right || innerWidth - 16;
     const left = $('#profiles').hidden ? innerWidth - right : $('#profiles').getBoundingClientRect().left;
-    return {
+    const b = {
       left,
       right,
       top: topEl.getBoundingClientRect().bottom + 14,
       bottom: (noWatch ? dockTopWithoutWatch() : dockStack.getBoundingClientRect().top) - 14,
     };
+    // A bar on the top or a side takes that strip, so widgets stay clear of it.
+    const pos = normalizeBarPos(state.settings.barPos);
+    if (pos !== 'bottom') {
+      const d = dock.getBoundingClientRect();
+      if (pos === 'top') b.top = Math.max(b.top, d.bottom + 14);
+      if (pos === 'left') b.left = Math.max(b.left, d.right + 14);
+      if (pos === 'right') b.right = Math.min(b.right, d.left - 14);
+    }
+    return b;
   },
 });
 
@@ -2962,18 +3600,23 @@ function hideWelcome() {
   setTimeout(() => el.remove(), 400);
 }
 
+let jot = null; // the pencil button: quick notes and reminders (js/jot.js)
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
   const got = await store.get('state');
   const firstNotes = !got.state?.notesAdded; // Notes was just added to the bar: keep that
   state = normalize(got.state?.profiles ? got.state : freshState());
-  if (state !== got.state || firstNotes) await store.set({ state });
+  const scheduled = autoModeAtBoot();
+  if (state !== got.state || firstNotes || scheduled) await store.set({ state });
   // Load every mode's icons before widgets draw, so app folders show real icons, not letters.
   await loadIcons(state.profiles.flatMap((p) => p.apps));
   document.body.dataset.mode = state.activeProfile;
+  const timed = wallForTime(profile().wallTimes);
+  if (timed && timed !== wallKey(profile())) { stashClock(); profile().wallpaper = timed; loadClock(); }
   applyTypeStyle();
   initSettings();
+  jot = initJot({ btn: $('#jotBtn'), addNote, openNotes: () => openNotes(), say: (t) => widgets.say(t) });
   applyWallpaper();
   applyNight();
   applyWidgetsShown();
@@ -3005,6 +3648,8 @@ async function boot() {
   };
   addEventListener('hashchange', notesFromHash);
   notesFromHash();
+  // A tab left open overnight catches up as soon as you look at it again.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAutoMode(); });
   // Keep several open tabs in sync, and pick up Prime Video progress live.
   store.onChange(async (changes) => {
     if (Object.keys(changes).some((k) => k.startsWith('watch:') && k !== 'watch:netflix-art')) renderContinue();

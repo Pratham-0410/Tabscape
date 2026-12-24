@@ -52,3 +52,49 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
 });
+
+// Reminders (js/reminders.js, the pencil button on the new tab): each one not yet done gets an
+// alarm. When it goes off, a notification says what it was. An open new tab also shows it.
+const REM = 'rem:';
+async function syncReminders() {
+  const { reminders } = await chrome.storage.local.get('reminders');
+  const list = Array.isArray(reminders?.list) ? reminders.list : [];
+  const want = new Map(list.filter((r) => !r.done && Number.isFinite(r.at) && r.at > Date.now() - 6e4).map((r) => [REM + r.id, r.at]));
+  const have = await chrome.alarms.getAll();
+  for (const a of have) if (a.name.startsWith(REM) && (!want.has(a.name) || Math.abs(a.scheduledTime - want.get(a.name)) > 1000)) await chrome.alarms.clear(a.name);
+  const names = new Set((await chrome.alarms.getAll()).map((a) => a.name));
+  for (const [name, when] of want) if (!names.has(name)) chrome.alarms.create(name, { when: Math.max(when, Date.now() + 500) });
+}
+async function remindNow(id) {
+  const { reminders } = await chrome.storage.local.get('reminders');
+  const r = reminders?.list?.find((x) => x.id === id);
+  if (!r || r.done || !chrome.notifications) return;
+  chrome.notifications.create(REM + id, {
+    type: 'basic', iconUrl: 'assets/icon128.png', title: 'Reminder', message: r.text, priority: 1,
+    buttons: [{ title: 'Snooze 10 min' }, { title: 'Done' }],
+  });
+}
+async function updateReminder(id, patch) {
+  const { reminders } = await chrome.storage.local.get('reminders');
+  const list = Array.isArray(reminders?.list) ? reminders.list : [];
+  const r = list.find((x) => x.id === id);
+  if (!r) return;
+  Object.assign(r, patch);
+  await chrome.storage.local.set({ reminders: { ...reminders, list } });
+}
+const syncRemSafe = () => syncReminders().catch(() => {});
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.reminders) syncRemSafe(); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name.startsWith(REM)) remindNow(a.name.slice(REM.length)).catch(() => {}); });
+chrome.notifications?.onButtonClicked.addListener((nid, i) => {
+  if (!nid.startsWith(REM)) return;
+  const id = nid.slice(REM.length);
+  chrome.notifications.clear(nid);
+  updateReminder(id, i === 0 ? { at: Date.now() + 10 * 6e4 } : { done: true, doneAt: Date.now() }).catch(() => {});
+});
+chrome.notifications?.onClicked.addListener((nid) => {
+  if (!nid.startsWith(REM)) return;
+  chrome.notifications.clear(nid);
+  chrome.tabs.create({}); // a new tab: Tabscape, with the reminder showing
+});
+syncRemSafe();
+chrome.runtime.onStartup.addListener(syncRemSafe);

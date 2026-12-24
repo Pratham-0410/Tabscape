@@ -32,6 +32,9 @@
 
   <header class="topbar">
     <nav class="profiles" id="profiles" aria-label="Mode"></nav>
+    <button class="round-btn jot-btn" id="jotBtn" title="Jot a note or reminder" aria-label="Jot a note or reminder">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.7 18.5zM13.5 7.3l3.2 3.2M12.5 19.5h7"/></svg>
+    </button>
     <button class="round-btn" id="widgetsBtn" title="Show widgets" aria-label="Show widgets" aria-pressed="true">
       <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></g></svg>
     </button>
@@ -57,6 +60,8 @@
       </div>
     </section>
     <div class="dock" id="dock">
+      <!-- Grip: drag the bar to any screen edge (Settings → App bar → Position does the same) -->
+      <div class="dock-grip" id="dockGrip" aria-hidden="true"><span></span></div>
       <!-- Drawer: expands upward out of the bar (drawer mode only) -->
       <div class="drawer" id="drawer" inert>
         <div class="drawer-inner">
@@ -79,8 +84,17 @@
       </div>
     </div>
    </div>
-    <div class="tip" id="tip" role="status"></div>
   </footer>
+
+  <!-- The bar moves here when it sits at the top or on a side -->
+  <div class="dock-home" id="dockHome"></div>
+  <!-- Edges light up while the bar is being dragged -->
+  <div class="dock-zones" id="dockZones" aria-hidden="true">
+    <span data-edge="top"></span><span data-edge="bottom"></span><span data-edge="left"></span><span data-edge="right"></span>
+  </div>
+  <div class="tip" id="tip" role="status"></div>
+  <!-- Quick bar settings: opens after resting the pointer on the bar's grip -->
+  <div class="bar-pop" id="barPop" role="dialog" aria-label="App bar" hidden></div>
 
   <!-- Right-click menu -->
   <div class="menu" id="menu" role="menu" hidden>

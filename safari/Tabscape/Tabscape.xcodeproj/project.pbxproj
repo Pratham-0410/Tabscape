@@ -1,0 +1,629 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AC89CC1030D6A42300EAAA4D /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC89CC0F30D6A42300EAAA4D /* AppDelegate.swift */; };
+		AC89CC1430D6A42300EAAA4D /* Main.html in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC1230D6A42300EAAA4D /* Main.html */; };
+		AC89CC1630D6A42300EAAA4D /* Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC1530D6A42300EAAA4D /* Icon.png */; };
+		AC89CC1830D6A42300EAAA4D /* Style.css in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC1730D6A42300EAAA4D /* Style.css */; };
+		AC89CC1A30D6A42300EAAA4D /* Script.js in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC1930D6A42300EAAA4D /* Script.js */; };
+		AC89CC1C30D6A42300EAAA4D /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC89CC1B30D6A42300EAAA4D /* ViewController.swift */; };
+		AC89CC1F30D6A42300EAAA4D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC1D30D6A42300EAAA4D /* Main.storyboard */; };
+		AC89CC2130D6A42300EAAA4D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC2030D6A42300EAAA4D /* Assets.xcassets */; };
+		AC89CC2830D6A42300EAAA4D /* Tabscape Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AC89CC2730D6A42300EAAA4D /* Tabscape Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AC89CC2D30D6A42300EAAA4D /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC89CC2C30D6A42300EAAA4D /* SafariWebExtensionHandler.swift */; };
+		AC89CC4830D6A42300EAAA4D /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC3930D6A42300EAAA4D /* LICENSE */; };
+		AC89CC4930D6A42300EAAA4D /* styles.css in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC3A30D6A42300EAAA4D /* styles.css */; };
+		AC89CC4A30D6A42300EAAA4D /* js in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC3B30D6A42300EAAA4D /* js */; };
+		AC89CC4D30D6A42300EAAA4D /* engine.css in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC3E30D6A42300EAAA4D /* engine.css */; };
+		AC89CC4E30D6A42300EAAA4D /* newtab.html in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC3F30D6A42300EAAA4D /* newtab.html */; };
+		AC89CC5030D6A42300EAAA4D /* engine.html in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC4130D6A42300EAAA4D /* engine.html */; };
+		AC89CC5230D6A42300EAAA4D /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC4330D6A42300EAAA4D /* manifest.json */; };
+		AC89CC5330D6A42300EAAA4D /* assets in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC4430D6A42300EAAA4D /* assets */; };
+		AC89CC5630D6A42300EAAA4D /* vendor in Resources */ = {isa = PBXBuildFile; fileRef = AC89CC4730D6A42300EAAA4D /* vendor */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AC89CC2930D6A42300EAAA4D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AC89CC0430D6A42300EAAA4D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AC89CC2630D6A42300EAAA4D;
+			remoteInfo = "Tabscape Extension";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AC89CC3430D6A42300EAAA4D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AC89CC2830D6A42300EAAA4D /* Tabscape Extension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		AC89CC0C30D6A42300EAAA4D /* Tabscape.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tabscape.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC89CC0F30D6A42300EAAA4D /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		AC89CC1330D6A42300EAAA4D /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = Base; path = Base.lproj/Main.html; sourceTree = "<group>"; };
+		AC89CC1530D6A42300EAAA4D /* Icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Icon.png; sourceTree = "<group>"; };
+		AC89CC1730D6A42300EAAA4D /* Style.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = Style.css; sourceTree = "<group>"; };
+		AC89CC1930D6A42300EAAA4D /* Script.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Script.js; sourceTree = "<group>"; };
+		AC89CC1B30D6A42300EAAA4D /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		AC89CC1E30D6A42300EAAA4D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		AC89CC2030D6A42300EAAA4D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AC89CC2230D6A42300EAAA4D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AC89CC2730D6A42300EAAA4D /* Tabscape Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Tabscape Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC89CC2C30D6A42300EAAA4D /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		AC89CC2E30D6A42300EAAA4D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AC89CC3930D6A42300EAAA4D /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../../../LICENSE; sourceTree = "<group>"; };
+		AC89CC3A30D6A42300EAAA4D /* styles.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = styles.css; path = ../../../styles.css; sourceTree = "<group>"; };
+		AC89CC3B30D6A42300EAAA4D /* js */ = {isa = PBXFileReference; lastKnownFileType = folder; name = js; path = ../../../js; sourceTree = "<group>"; };
+		AC89CC3E30D6A42300EAAA4D /* engine.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = engine.css; path = ../../../engine.css; sourceTree = "<group>"; };
+		AC89CC3F30D6A42300EAAA4D /* newtab.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = newtab.html; path = ../../../newtab.html; sourceTree = "<group>"; };
+		AC89CC4130D6A42300EAAA4D /* engine.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = engine.html; path = ../../../engine.html; sourceTree = "<group>"; };
+		AC89CC4330D6A42300EAAA4D /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = ../../../manifest.json; sourceTree = "<group>"; };
+		AC89CC4430D6A42300EAAA4D /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../../assets; sourceTree = "<group>"; };
+		AC89CC4730D6A42300EAAA4D /* vendor */ = {isa = PBXFileReference; lastKnownFileType = folder; name = vendor; path = ../../../vendor; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AC89CC0930D6A42300EAAA4D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC89CC2430D6A42300EAAA4D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AC89CC0330D6A42300EAAA4D = {
+			isa = PBXGroup;
+			children = (
+				AC89CC0E30D6A42300EAAA4D /* Tabscape */,
+				AC89CC2B30D6A42300EAAA4D /* Tabscape Extension */,
+				AC89CC0D30D6A42300EAAA4D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AC89CC0D30D6A42300EAAA4D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AC89CC0C30D6A42300EAAA4D /* Tabscape.app */,
+				AC89CC2730D6A42300EAAA4D /* Tabscape Extension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AC89CC0E30D6A42300EAAA4D /* Tabscape */ = {
+			isa = PBXGroup;
+			children = (
+				AC89CC0F30D6A42300EAAA4D /* AppDelegate.swift */,
+				AC89CC1B30D6A42300EAAA4D /* ViewController.swift */,
+				AC89CC1D30D6A42300EAAA4D /* Main.storyboard */,
+				AC89CC2030D6A42300EAAA4D /* Assets.xcassets */,
+				AC89CC2230D6A42300EAAA4D /* Info.plist */,
+				AC89CC1130D6A42300EAAA4D /* Resources */,
+			);
+			path = Tabscape;
+			sourceTree = "<group>";
+		};
+		AC89CC1130D6A42300EAAA4D /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AC89CC1230D6A42300EAAA4D /* Main.html */,
+				AC89CC1530D6A42300EAAA4D /* Icon.png */,
+				AC89CC1730D6A42300EAAA4D /* Style.css */,
+				AC89CC1930D6A42300EAAA4D /* Script.js */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AC89CC2B30D6A42300EAAA4D /* Tabscape Extension */ = {
+			isa = PBXGroup;
+			children = (
+				AC89CC3830D6A42300EAAA4D /* Resources */,
+				AC89CC2C30D6A42300EAAA4D /* SafariWebExtensionHandler.swift */,
+				AC89CC2E30D6A42300EAAA4D /* Info.plist */,
+			);
+			path = "Tabscape Extension";
+			sourceTree = "<group>";
+		};
+		AC89CC3830D6A42300EAAA4D /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AC89CC3930D6A42300EAAA4D /* LICENSE */,
+				AC89CC3A30D6A42300EAAA4D /* styles.css */,
+				AC89CC3B30D6A42300EAAA4D /* js */,
+				AC89CC3E30D6A42300EAAA4D /* engine.css */,
+				AC89CC3F30D6A42300EAAA4D /* newtab.html */,
+				AC89CC4130D6A42300EAAA4D /* engine.html */,
+				AC89CC4330D6A42300EAAA4D /* manifest.json */,
+				AC89CC4430D6A42300EAAA4D /* assets */,
+				AC89CC4730D6A42300EAAA4D /* vendor */,
+			);
+			name = Resources;
+			path = "Tabscape Extension";
+			sourceTree = SOURCE_ROOT;
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AC89CC0B30D6A42300EAAA4D /* Tabscape */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC89CC3530D6A42300EAAA4D /* Build configuration list for PBXNativeTarget "Tabscape" */;
+			buildPhases = (
+				AC89CC0830D6A42300EAAA4D /* Sources */,
+				AC89CC0930D6A42300EAAA4D /* Frameworks */,
+				AC89CC0A30D6A42300EAAA4D /* Resources */,
+				AC89CC3430D6A42300EAAA4D /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AC89CC2A30D6A42300EAAA4D /* PBXTargetDependency */,
+			);
+			name = Tabscape;
+			packageProductDependencies = (
+			);
+			productName = Tabscape;
+			productReference = AC89CC0C30D6A42300EAAA4D /* Tabscape.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AC89CC2630D6A42300EAAA4D /* Tabscape Extension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC89CC3130D6A42300EAAA4D /* Build configuration list for PBXNativeTarget "Tabscape Extension" */;
+			buildPhases = (
+				AC89CC2330D6A42300EAAA4D /* Sources */,
+				AC89CC2430D6A42300EAAA4D /* Frameworks */,
+				AC89CC2530D6A42300EAAA4D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Tabscape Extension";
+			packageProductDependencies = (
+			);
+			productName = "Tabscape Extension";
+			productReference = AC89CC2730D6A42300EAAA4D /* Tabscape Extension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AC89CC0430D6A42300EAAA4D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2650;
+				LastUpgradeCheck = 2650;
+				TargetAttributes = {
+					AC89CC0B30D6A42300EAAA4D = {
+						CreatedOnToolsVersion = 26.5;
+					};
+					AC89CC2630D6A42300EAAA4D = {
+						CreatedOnToolsVersion = 26.5;
+					};
+				};
+			};
+			buildConfigurationList = AC89CC0730D6A42300EAAA4D /* Build configuration list for PBXProject "Tabscape" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AC89CC0330D6A42300EAAA4D;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AC89CC0D30D6A42300EAAA4D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AC89CC0B30D6A42300EAAA4D /* Tabscape */,
+				AC89CC2630D6A42300EAAA4D /* Tabscape Extension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AC89CC0A30D6A42300EAAA4D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC89CC1630D6A42300EAAA4D /* Icon.png in Resources */,
+				AC89CC1F30D6A42300EAAA4D /* Main.storyboard in Resources */,
+				AC89CC1A30D6A42300EAAA4D /* Script.js in Resources */,
+				AC89CC1430D6A42300EAAA4D /* Main.html in Resources */,
+				AC89CC2130D6A42300EAAA4D /* Assets.xcassets in Resources */,
+				AC89CC1830D6A42300EAAA4D /* Style.css in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC89CC2530D6A42300EAAA4D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC89CC5630D6A42300EAAA4D /* vendor in Resources */,
+				AC89CC4E30D6A42300EAAA4D /* newtab.html in Resources */,
+				AC89CC5030D6A42300EAAA4D /* engine.html in Resources */,
+				AC89CC4830D6A42300EAAA4D /* LICENSE in Resources */,
+				AC89CC4D30D6A42300EAAA4D /* engine.css in Resources */,
+				AC89CC5230D6A42300EAAA4D /* manifest.json in Resources */,
+				AC89CC4A30D6A42300EAAA4D /* js in Resources */,
+				AC89CC5330D6A42300EAAA4D /* assets in Resources */,
+				AC89CC4930D6A42300EAAA4D /* styles.css in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AC89CC0830D6A42300EAAA4D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC89CC1C30D6A42300EAAA4D /* ViewController.swift in Sources */,
+				AC89CC1030D6A42300EAAA4D /* AppDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC89CC2330D6A42300EAAA4D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC89CC2D30D6A42300EAAA4D /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AC89CC2A30D6A42300EAAA4D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AC89CC2630D6A42300EAAA4D /* Tabscape Extension */;
+			targetProxy = AC89CC2930D6A42300EAAA4D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		AC89CC1230D6A42300EAAA4D /* Main.html */ = {
+			isa = PBXVariantGroup;
+			children = (
+				AC89CC1330D6A42300EAAA4D /* Base */,
+			);
+			name = Main.html;
+			sourceTree = "<group>";
+		};
+		AC89CC1D30D6A42300EAAA4D /* Main.storyboard */ = {
+			isa = PBXVariantGroup;
+			children = (
+				AC89CC1E30D6A42300EAAA4D /* Base */,
+			);
+			name = Main.storyboard;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		AC89CC2F30D6A42300EAAA4D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AC89CC3030D6A42300EAAA4D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		AC89CC3230D6A42300EAAA4D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Tabscape Extension/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Tabscape Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tabscape.Tabscape.Extension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AC89CC3330D6A42300EAAA4D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Tabscape Extension/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Tabscape Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tabscape.Tabscape.Extension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AC89CC3630D6A42300EAAA4D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tabscape/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Tabscape;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSMainStoryboardFile = Main;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+					"-framework",
+					WebKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tabscape.Tabscape;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AC89CC3730D6A42300EAAA4D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tabscape/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Tabscape;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSMainStoryboardFile = Main;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+					"-framework",
+					WebKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tabscape.Tabscape;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AC89CC0730D6A42300EAAA4D /* Build configuration list for PBXProject "Tabscape" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC89CC2F30D6A42300EAAA4D /* Debug */,
+				AC89CC3030D6A42300EAAA4D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC89CC3130D6A42300EAAA4D /* Build configuration list for PBXNativeTarget "Tabscape Extension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC89CC3230D6A42300EAAA4D /* Debug */,
+				AC89CC3330D6A42300EAAA4D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC89CC3530D6A42300EAAA4D /* Build configuration list for PBXNativeTarget "Tabscape" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC89CC3630D6A42300EAAA4D /* Debug */,
+				AC89CC3730D6A42300EAAA4D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AC89CC0430D6A42300EAAA4D /* Project object */;
+}

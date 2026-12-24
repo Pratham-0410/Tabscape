@@ -58,6 +58,8 @@
     "favicon",
     "geolocation",
     "identity",
+    "alarms",
+    "notifications",
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [

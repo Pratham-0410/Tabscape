@@ -116,7 +116,7 @@ function parseIcs(text) {
   }).filter(Boolean);
 }
 const icsCache = new Map();
-async function loadEvents(url) {
+export async function loadEvents(url) {
   const hit = icsCache.get(url);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.events;
   const r = await fetch(url, { credentials: 'omit' });
@@ -272,7 +272,7 @@ async function ctFetch(url, opts) {
   if (!r.ok) throw new Error(url);
   return r;
 }
-async function loadContests(force = false) {
+export async function loadContests(force = false) {
   const KEY = 'ct:all';
   if (!force) {
     try { const hit = JSON.parse(localStorage.getItem(KEY)); if (hit && Date.now() - hit.at < (hit.failed.length ? 10 : 60) * 60000) return hit; } catch { /* no cache */ }

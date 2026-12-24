@@ -61,3 +61,22 @@ export const BASE_SWATCHES = [
   { id: 'white', label: 'White', bg: 'linear-gradient(to bottom, #fff, #c4eaec)' },
   { id: 'dark', label: 'Dark', bg: 'linear-gradient(to bottom, #2a3034, #16191c)' },
 ];
+
+/* ---------- Look of the glass (Settings → Look) ---------- */
+// The panels' dark glass: 0–100 from clear to dark. 50 is the original look (multiplier 1).
+export function glassStrength(v) {
+  const n = Math.min(100, Math.max(0, Number.isFinite(+v) ? +v : 50));
+  return n <= 50 ? 0.55 + (n / 50) * 0.45 : 1 + ((n - 50) / 50) * 0.35;
+}
+const GLASS_BASE = [8, 12, 14];
+/** "r g b" for glass tinted by a wallpaper colour: a little of it mixed into the dark base,
+    kept dark so white text on the glass stays readable. Bad input gives the plain base. */
+export function glassTint(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return GLASS_BASE.join(' ');
+  const c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  let mix = c.map((v, i) => GLASS_BASE[i] * 0.82 + v * 0.18);
+  const [h, sat, l] = rgbToHsl(...mix);
+  if (l > 0.16) mix = hslToRgb(h, sat, 0.16); // never lighter than a deep tone
+  return mix.map((v) => Math.round(v)).join(' ');
+}
