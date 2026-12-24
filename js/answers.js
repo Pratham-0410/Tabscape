@@ -224,16 +224,23 @@ function diffText(min) {
   return `${h ? `${h} h` : ''}${h && m ? ' ' : ''}${m ? `${m} min` : ''} ${min > 0 ? 'ahead' : 'behind'}`;
 }
 
-/** "time in tokyo" / "tokyo time". zone(name) → { name, tz } or null (the page passes the city list). */
+/**
+ * "time in tokyo" / "tokyo time". The page passes zone(name, asked) → { name, tz }, or null.
+ * asked is true for a clear question ("time in …"), never for words that just end in "time". Only
+ * then may it add look: the name to find online, with or without a guess to show meanwhile.
+ */
 export function timeIn(text, zone, now = new Date()) {
   const q = text.trim().toLowerCase();
-  const m = q.match(/^(?:what(?:'s| is) the )?time (?:in|at) (.+?)\??$/) || q.match(/^(.+?) time$/);
+  const asked = q.match(/^(?:what(?:['’]?s| is) the )?(?:current |local )?time (?:now |right now )?(?:in|at) (.+?)(?: right now| now)?\??$/)
+    || q.match(/^what time is it (?:now |right now )?(?:in|at) (.+?)(?: right now| now)?\??$/);
+  const m = asked || q.match(/^(.+?) time$/);
   if (!m || !zone) return null;
-  const z = zone(m[1].trim());
+  const z = zone(m[1].trim(), !!asked);
   if (!z) return null;
+  if (!z.tz) return { look: z.look };
   const day = now.toLocaleDateString('en-GB', { timeZone: z.tz, weekday: 'short', day: 'numeric', month: 'short' });
   const diff = offsetMin(z.tz, now) - offsetMin(Intl.DateTimeFormat().resolvedOptions().timeZone, now);
-  return { value: fmtTime(now, { tz: z.tz }), detail: `${z.name} · ${day} · ${diffText(diff)}` };
+  return { value: fmtTime(now, { tz: z.tz }), detail: `${z.name} · ${day} · ${diffText(diff)}`, look: z.look };
 }
 
 /* ---------------- one answer for what's typed ---------------- */
@@ -241,6 +248,7 @@ export function timeIn(text, zone, now = new Date()) {
 /**
  * The answer for what's in the search box, or null when it isn't a question we can answer.
  * → { value: shown big, detail: the small line, copy: what Enter copies }
+ * look: a place the page should find online and then ask again (js/places.js).
  */
 export function answer(text, { zone, now, data } = {}) {
   const q = (text || '').trim();
@@ -252,7 +260,8 @@ export function answer(text, { zone, now, data } = {}) {
   if (q.length > 120) return null;
 
   const t = timeIn(q, zone, now);
-  if (t) return { kind: 'time', value: t.value, detail: t.detail, copy: t.value };
+  if (t && !t.value) return { kind: 'time', need: 'place', look: t.look, value: 'Finding that place…', detail: '' };
+  if (t) return { kind: 'time', value: t.value, detail: t.detail, copy: t.value, look: t.look };
 
   const c = convert(q);
   if (c) {

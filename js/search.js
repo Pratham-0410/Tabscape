@@ -85,10 +85,10 @@ function score(app, q) {
   return i === q.length ? 30 : 0;                                   // letters in order
 }
 
-// findZone(name) finds a city's time zone; getData() is the snapshot of your day that answers read
+// findZone(name, asked) finds a place's time zone, and onPlace(name) looks one up online; getData() is the snapshot of your day that answers read
 // (see js/assist.js); onNeed(part) loads a missing part of it and calls refresh(); onAction(act) runs
 // an answer's action (add a to-do, save a note, switch mode…).
-export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), findZone, getData, onNeed, onAction }) {
+export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), findZone, onPlace, getData, onNeed, onAction }) {
   root.innerHTML = `
     <div class="sr-results" id="srResults" aria-live="polite">
       <button type="button" class="sr-answer" hidden><span class="sr-ans-detail"></span><span class="sr-ans-value"></span><span class="sr-ans-lines"></span><span class="sr-ans-copy">${ICON.copy}<span>Copy</span></span></button>
@@ -186,7 +186,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     const q = input.value.trim().toLowerCase();
     const key = q;
     ans = q && getOptions().answers !== false ? answer(input.value, { zone: findZone, data: getData?.() }) : null;
-    if (ans?.need) onNeed?.(ans.need); // loads it, then refresh() asks again
+    if (ans?.need && !ans.look) onNeed?.(ans.need); // loads it, then refresh() asks again
+    onPlace?.(ans?.look || null); // the same for a town to find; null when there is none (any more)
     // An answer replaces app matches: "5 km in mi" shouldn't half-match an app's letters.
     matches = q && !ans && !parseBang(q) && getOptions().apps !== false ? getApps()
       .map((a) => ({ a, s: score(a, q) }))

@@ -68,6 +68,21 @@ export async function searchCities(query) {
   }));
 }
 
+/** Towns by name, with their time zones, for search's "time in …" (js/places.js picks one). */
+export async function searchPlaces(name) {
+  const u = new URL(GEOCODE);
+  u.searchParams.set('name', name.trim());
+  u.searchParams.set('count', '20'); // enough to find the right one of many Springfields
+  u.searchParams.set('language', 'en');
+  u.searchParams.set('format', 'json');
+  const r = await fetch(u, { credentials: 'omit' });
+  if (!r.ok) throw new Error('Search failed');
+  const j = await r.json();
+  return (j.results || []).map((x) => ({
+    name: x.name, region: x.admin1 || '', area: x.admin2 || '', country: x.country || '', code: x.country_code || '', tz: x.timezone, people: x.population || 0,
+  }));
+}
+
 export function currentPosition(timeout = 8000) {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error('Location not available'));

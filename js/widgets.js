@@ -21,6 +21,7 @@ import { extraWidgets } from './widgets-more.js';
 import { teamWidgets } from './team-widgets.js';
 import { googleWidgets } from './google-widget.js';
 import { fmtTime, use24 } from './timefmt.js';
+import { plainName, regionZone } from './places.js';
 import { tidyHints } from './settings-ui.js';
 
 // Widgets have no name heading unless their type asks for one (showName: true, e.g. To-do).
@@ -1000,9 +1001,9 @@ const ZONE_ALIASES = {
   bangalore: 'Asia/Kolkata', bengaluru: 'Asia/Kolkata', mumbai: 'Asia/Kolkata', 'new delhi': 'Asia/Kolkata', kolkata: 'Asia/Kolkata',
   utc: 'UTC', gmt: 'UTC',
 };
-const plainName = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-/** A city, country or zone name → { name, tz }, or null. Exact names first, then a clear prefix. */
-export function findZone(text) {
+/** A city, state, country or zone name → { name, tz }, or null. Exact names first, then (unless
+    only exact ones will do) a clear prefix. */
+export function findZone(text, { exact = false } = {}) {
   const q = plainName(text);
   if (!q) return null;
   if (ZONE_ALIASES[q]) {
@@ -1011,10 +1012,13 @@ export function findZone(text) {
     return { name, tz };
   }
   const list = zoneList();
-  const hit = list.find(([n]) => plainName(n) === q)
-    || list.find(([, tz]) => plainName(tz.replace(/_/g, ' ')) === q)
-    || (q.length >= 3 ? list.find(([n]) => plainName(n).startsWith(q)) : null);
-  return hit ? { name: hit[0], tz: hit[1] } : null;
+  const named = ([name, tz]) => ({ name, tz });
+  const hit = list.find(([n]) => plainName(n) === q) || list.find(([, tz]) => plainName(tz.replace(/_/g, ' ')) === q);
+  if (hit) return named(hit);
+  const region = regionZone(q);
+  if (region || exact) return region;
+  const near = q.length >= 3 ? list.find(([n]) => plainName(n).startsWith(q)) : null;
+  return near ? named(near) : null;
 }
 function findCities(text, taken) {
   const q = text.trim().toLowerCase();
