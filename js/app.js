@@ -5,29 +5,31 @@ import {
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
 import { fetchCurrent, fetchForecast, searchCities, searchPlaces, currentPosition, iconSvg, describe } from './weather.js';
+import { readPlace, pickPlace, plainName } from './places.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
+import { glassStrength, glassTint } from './palette.js';
 import { initFeedback } from './feedback.js';
 import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
+import { initJot } from './jot.js';
+import { fromBackup } from './reminders.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, addNote, listNotes, NOTES_ICON } from './notes.js';
 import { loadEvents, loadContests } from './widgets-more.js';
 import { setClock24, fmtTime } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
+import { PARTS, partAt, cleanWallTimes, wallForTime, chooseWall, forgetWall } from './daypart.js';
 import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
+import { cleanSchedule, modeAt, periodKey, nextChange, MAX_SLOTS } from './automode.js';
 // Chrome Web Store installs carry update_url and are updated by the store. The store package leaves
 // js/updater.js and js/unzip.js out (scripts/store-zip.sh), so the updater is only loaded elsewhere.
 const IS_STORE = !!globalThis.chrome?.runtime?.getManifest?.().update_url;
 let updater = null;
 const updaterReady = IS_STORE ? Promise.resolve() : import('./updater.js').then((m) => { updater = m; }).catch(() => {});
 const canUpdateInPlace = () => !!updater?.canUpdateInPlace();
-import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES, glassStrength, glassTint } from './palette.js';
-import { cleanSchedule, modeAt, periodKey, nextChange, MAX_SLOTS } from './automode.js';
-import { readPlace, pickPlace, plainName } from './places.js';
+import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 import { BAR_POSITIONS, normalizeBarPos, nearestEdge, isVertical } from './barpos.js';
-import { initJot } from './jot.js';
-import { PARTS, partAt, cleanWallTimes, wallForTime, forgetWall } from './daypart.js';
 
 // Built-in Notes app: a tile like any other, opening the notes overlay (newtab.html#notes).
 const NOTES_URL = new URL('newtab.html#notes', location.href).href;
@@ -234,9 +236,9 @@ function applyTypeStyle() {
   root.setProperty('--wall-blur', st.wallBlur || 0);
   setClock24(st.clock24); // widgets, weather and Notes follow the clock's 12/24-hour choice
   root.setProperty('--bar-scale', st.barScale / 100);
-  applyLook();
   placeBar();
   document.body.classList.toggle('clock-mini', !!st.clockMini);
+  applyLook();
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
   if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
@@ -369,9 +371,9 @@ function tick() {
     lastMinute = key;
     clockEl.textContent = `${hh}:${m}`;
     dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    if (booted) checkAutoMode();
     document.title = 'New Tab';
     if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
-    if (booted) checkAutoMode();
     if (booted && !switching) wallToTime();
   }
   setTimeout(tick, 1000 - now.getMilliseconds() + 5);
@@ -465,18 +467,19 @@ function fitTopbar() {
   };
   const withDate = mini ? span([...time.children]) : 0;
   const timeOnly = mini ? span([clockEl]) : 0;
+  const jotW = btn + btnGap; // the pencil button always shows
   const levels = mini
     ? [[], ['tb-compact'], ['tb-compact', 'tb-no-date'], ['tb-compact', 'tb-no-date', 'tb-no-night'],
       ['tb-compact', 'tb-no-date', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right']]
     : [[], ['tb-compact'], ['tb-compact', 'tb-no-night'], ['tb-compact', 'tb-no-night', 'tb-no-widgets']];
   const fits = (lv) => {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
-    const nBtn = 2 + (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1); // 2: Jot and Settings always show
+    const nBtn = 1 + (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
-    if (!mini) return pad + left + room + right + pad <= W;
+    if (!mini) return pad + left + room + jotW + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
     if (lv.includes('tb-clock-right')) return true;
-    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - room;
+    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - jotW - room;
   };
   const pick = levels.find(fits) || levels[levels.length - 1];
   body.classList.add(...pick);
@@ -494,7 +497,7 @@ function fitTopDock(smallNav) {
   dock.style.marginTop = '';
   if (!top) return;
   const nav = $('#profiles'), W = innerWidth, gap = 14, plus = 30; // plus: the + bubble past the bar's end
-  const right = W - $('#jotBtn').getBoundingClientRect().left;
+  const right = W - [...document.querySelectorAll('.topbar .round-btn')].find((b) => b.offsetWidth).getBoundingClientRect().left;
   const roomWith = (navW) => W - 2 * (Math.max(right + plus, nav.hidden ? 0 : 26 + navW) + gap);
   const tile = dock.querySelector('.tile')?.offsetWidth || 56;
   const want = Math.min(dock.scrollWidth, tile * 6.5);
@@ -2142,8 +2145,8 @@ async function resetEverything() {
   location.reload();
 }
 /**
- * What a backup may restore, checked before anything is saved. Only three things come in: the
- * main state (apps, modes, widgets, settings), notes, and app icons. Everything else in the file
+ * What a backup may restore, checked before anything is saved. Only four things come in: the main
+ * state (apps, modes, widgets, settings), notes, reminders, and app icons. Everything else in the file
  * (update records, sign-ins, caches) is ignored: those belong to this computer only, and a file
  * from someone else must never be able to set them (e.g. where Update now downloads from).
  * Throws when the file isn't a usable backup, so a broken file can't leave the new tab blank.
@@ -2168,6 +2171,7 @@ function checkBackup(data) {
   if (obj(data.notes) && Array.isArray(data.notes.list)) {
     out.notes = { ...data.notes, list: data.notes.list.filter((n) => obj(n) && typeof n.id === 'string') };
   }
+  if (obj(data.reminders) && Array.isArray(data.reminders.list)) out.reminders = { list: fromBackup(data.reminders) };
   for (const [k, v] of Object.entries(data)) {
     if (/^icon:[\w-]{1,60}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/') && v.length < 3e6) out[k] = v;
   }
@@ -2763,6 +2767,13 @@ document.addEventListener('click', (e) => {
   renderWallTimes();
   renderWallGrid();
 });
+// Picked from the grid, or just added: saved for the part of the day being chosen for (if the
+// wallpaper changes with the time), and shown now if that part is now.
+function pickWallpaper(id) {
+  const show = chooseWall(profile(), id, wallPart);
+  save();
+  if (show) useWallpaper(id);
+}
 // The wallpaper the grid shows as chosen: the picked part of the day's, or the one on screen.
 const gridPick = () => (timeWalls() ? cleanWallTimes(profile().wallTimes)[wallPart || partAt()] : profile().wallpaper || 'builtin');
 async function renderWallGrid() {
@@ -2805,13 +2816,7 @@ async function renderWallGrid() {
       b.append(x);
     }
     b.addEventListener('click', () => {
-      if (timeWalls()) {
-        // Choosing for a part of the day: saved for it, and shown now if that part is now.
-        const p = profile(), part = wallPart || partAt();
-        p.wallTimes = { ...cleanWallTimes(p.wallTimes), [part]: it.id };
-        save();
-        if (part === partAt()) useWallpaper(it.id);
-      } else useWallpaper(it.id);
+      pickWallpaper(it.id);
       grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String(el === b)));
     });
     grid.append(b);
@@ -2837,7 +2842,7 @@ wallFile.addEventListener('change', async () => {
   try {
     const rec = await photoWallpaper(f);
     await putWallpaper(rec);
-    useWallpaper(rec.id);
+    pickWallpaper(rec.id);
   } catch {
     uiAlert({ title: 'Can’t use this image', message: 'Choose a JPG, PNG or WebP photo.' });
   }
@@ -2905,7 +2910,8 @@ const engineFrame = $('#engineFrame');
 function openEngine() {
   closeSettings();
   setDrawer(false);
-  engineFrame.src = 'engine.html?overlay=1';
+  // The part of the day picked in Settings goes along, so a new wallpaper is saved for it.
+  engineFrame.src = 'engine.html?overlay=1' + (timeWalls() && wallPart ? `&part=${wallPart}` : '');
   engineOverlay.hidden = false;
   engineFrame.addEventListener('load', () => engineFrame.focus(), { once: true });
 }
@@ -3418,6 +3424,7 @@ function updateWidgetBounds() {
 addEventListener('resize', updateWidgetBounds);
 const boundsWatcher = new ResizeObserver(updateWidgetBounds);
 boundsWatcher.observe(dockStack);
+boundsWatcher.observe(dock); // on the top or a side it isn't in dockStack
 // Opening a tab: the widgets are placed once, with everything around them ready, then fade in.
 let widgetsShown = false;
 function showWidgetsFirst() {
@@ -3458,10 +3465,12 @@ const widgets = createWidgetLayer({
     // A bar on the top or a side takes that strip, so widgets stay clear of it.
     const pos = normalizeBarPos(state.settings.barPos);
     if (pos !== 'bottom') {
-      const d = dock.getBoundingClientRect();
-      if (pos === 'top') b.top = Math.max(b.top, d.bottom + 14);
-      if (pos === 'left') b.left = Math.max(b.left, d.right + 14);
-      if (pos === 'right') b.right = Math.min(b.right, d.left - 14);
+      // Its resting place (offsets), not its rect: that is somewhere else while the bar is dragged or gliding.
+      const home = $('#dockHome').getBoundingClientRect();
+      const x = home.left + dock.offsetLeft, y = home.top + dock.offsetTop;
+      if (pos === 'top') b.top = Math.max(b.top, y + dock.offsetHeight + 14);
+      if (pos === 'left') b.left = Math.max(b.left, x + dock.offsetWidth + 14);
+      if (pos === 'right') b.right = Math.min(b.right, x - 14);
     }
     return b;
   },
@@ -3655,7 +3664,7 @@ async function boot() {
   if (timed && timed !== wallKey(profile())) { stashClock(); profile().wallpaper = timed; loadClock(); }
   applyTypeStyle();
   initSettings();
-  jot = initJot({ btn: $('#jotBtn'), addNote, openNotes: () => openNotes(), say: (t) => widgets.say(t) });
+  jot = initJot({ btn: $('#jotBtn'), say: (t) => widgets.say(t) });
   applyWallpaper();
   applyNight();
   applyWidgetsShown();

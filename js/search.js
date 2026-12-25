@@ -187,7 +187,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     const key = q;
     ans = q && getOptions().answers !== false ? answer(input.value, { zone: findZone, data: getData?.() }) : null;
     if (ans?.need && !ans.look) onNeed?.(ans.need); // loads it, then refresh() asks again
-    onPlace?.(ans?.look || null); // the same for a town to find; null when there is none (any more)
+    onPlace?.(ans?.look || null); // a town to find; null when there is none (any more)
     // An answer replaces app matches: "5 km in mi" shouldn't half-match an app's letters.
     matches = q && !ans && !parseBang(q) && getOptions().apps !== false ? getApps()
       .map((a) => ({ a, s: score(a, q) }))

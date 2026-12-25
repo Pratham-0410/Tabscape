@@ -965,6 +965,14 @@ dialog.settings .loc-line { display: flex; align-items: center; gap: 12px; }
 /* bar gliding to a new width when switching modes */
 .dock.gliding { transition: width .5s cubic-bezier(.2,.8,.2,1), opacity .6s var(--ease); overflow: hidden; }
 dialog.settings .wall-for { margin: 2px 0 8px; }
+/* Change with time of day (Settings → Wallpaper) */
+.wall-times { display: grid; gap: 8px; margin: 0 0 10px; }
+.wall-times .wt-row { padding: 2px 0; }
+.wall-times .wt-parts { justify-self: start; }
+.wall-times .wt-parts button { position: relative; }
+/* a small dot marks the part of the day it is now */
+.wt-now { position: absolute; top: 3px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .7; }
+.wall-times .wt-hint { margin: -2px 0 0 2px; }
 .sp-mode {
   display: inline-block; vertical-align: middle; margin-left: 8px;
   padding: 3px 9px; border-radius: 999px;
@@ -2991,6 +2999,134 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
 @media (prefers-reduced-motion: reduce) { .upd-note { transition-duration: .01s; } }
 /* "Update now": progress and errors show in the notice's own line */
 
+/* ---------- Jot: quick notes and reminders (js/jot.js) ---------- */
+.jot-btn { position: relative; }
+/* how many reminders are waiting: a small quiet number, no colour */
+.jot-btn[data-count]:not([data-count=""])::after {
+  content: attr(data-count);
+  position: absolute; top: -3px; right: -3px;
+  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px;
+  display: grid; place-items: center;
+  font: 700 10px/1 Inter, system-ui, sans-serif; color: #0f1d21;
+  background: rgba(255,255,255,.92); box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.jot-btn[aria-expanded="true"] { background: rgba(255,255,255,.18); }
+
+.jot-pop {
+  position: fixed; z-index: 25; top: 0; left: 0;
+  width: min(360px, calc(100vw - 24px));
+  padding: 12px; display: grid; gap: 10px;
+  border-radius: 20px;
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.78 * var(--glass-k))));
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 24px 70px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  color: rgba(255,255,255,.88); font-size: 13px;
+  user-select: text;
+}
+.jot-field {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 4px 4px 12px; border-radius: 14px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08);
+  transition: border-color .2s, background .2s;
+}
+.jot-field:focus-within { border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.1); }
+.jot-input {
+  flex: 1; min-width: 0; height: 34px; border: 0; outline: 0; background: none;
+  color: #fff; font: 500 14px Inter, system-ui, sans-serif;
+}
+.jot-input::placeholder { color: rgba(255,255,255,.42); }
+.jot-save {
+  flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 10px; cursor: pointer;
+  background: #fff; color: #0d1214; font: 600 12.5px Inter, system-ui, sans-serif;
+  transition: opacity .2s, transform .15s var(--ease);
+}
+.jot-save:disabled { opacity: .3; cursor: default; }
+.jot-save:not(:disabled):active { transform: scale(.95); }
+.jot-kinds { justify-self: start; }
+.jot-kinds button { display: inline-flex; align-items: center; gap: 6px; }
+.jot-times { display: flex; flex-wrap: wrap; gap: 6px; }
+.jot-chip {
+  position: relative; display: inline-flex; align-items: center;
+  height: 28px; padding: 0 11px; border-radius: 99px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05);
+  color: rgba(255,255,255,.8); font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.jot-chip:hover { background: rgba(255,255,255,.12); color: #fff; }
+.jot-chip[aria-pressed="true"] { background: #fff; color: #0d1214; border-color: #fff; }
+/* the picker's input covers the chip, so a click anywhere on it opens the browser's date picker */
+.jot-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.jot-custom input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.jot-say { display: flex; align-items: center; gap: 7px; min-height: 18px; color: var(--muted); font-size: 12.5px; }
+.jot-say:empty { display: none; }
+.jot-say svg { flex: none; opacity: .8; }
+.jot-list-wrap { border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
+.jot-head { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.45); margin: 0 0 4px 2px; }
+.jot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.jot-list li { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 10px; }
+.jot-list li:hover { background: rgba(255,255,255,.05); }
+.jot-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.jot-when { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.jot-list li.is-due .jot-when { color: #fff; font-weight: 600; }
+.jot-done, .jot-del {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; padding: 0;
+  border: 1.5px solid rgba(255,255,255,.35); background: none; color: transparent;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.jot-done:hover { border-color: #fff; color: #fff; }
+.jot-del { border: 0; color: rgba(255,255,255,.4); opacity: 0; }
+.jot-list li:hover .jot-del, .jot-del:focus-visible { opacity: 1; }
+.jot-del:hover { color: #fff; background: rgba(255,255,255,.1); }
+.jot-more { color: var(--muted); font-size: 12px; padding-left: 34px !important; }
+.jot-notify { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 0 4px; color: rgba(255,255,255,.42); font-size: 11.5px; }
+.jot-notify[hidden] { display: none; }
+.jot-notify button { flex: none; border: 0; padding: 4px 0; cursor: pointer; background: none; color: rgba(255,255,255,.72); font: 600 11.5px Inter, system-ui, sans-serif; }
+.jot-notify button:hover { color: #fff; }
+.jot-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px;
+  color: rgba(255,255,255,.42); font-size: 11.5px;
+}
+.jot-notes {
+  flex: none; border: 0; cursor: pointer; padding: 4px 10px; border-radius: 99px;
+  background: rgba(255,255,255,.1); color: #fff; font: 600 11.5px Inter, system-ui, sans-serif;
+}
+.jot-notes:hover { background: rgba(255,255,255,.18); }
+
+/* A reminder whose time has come: a calm card under the top bar, until snoozed or done */
+.rem-due {
+  position: fixed; top: 80px; right: 26px; z-index: 24;
+  display: grid; gap: 10px; width: min(300px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.rem-card {
+  pointer-events: auto;
+  padding: 12px 14px; border-radius: 18px;
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.72 * var(--glass-k))));
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 18px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.rem-top { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.6); font-size: 11.5px; }
+.rem-kicker { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 10.5px; }
+.rem-time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.rem-text { margin: 6px 0 10px; color: #fff; font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.rem-acts { display: flex; gap: 6px; justify-content: flex-end; }
+.rem-acts button {
+  border: 0; cursor: pointer; height: 28px; padding: 0 12px; border-radius: 99px;
+  background: rgba(255,255,255,.1); color: #fff; font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, transform .15s var(--ease);
+}
+.rem-acts button:hover { background: rgba(255,255,255,.18); }
+.rem-acts .rem-ok { background: #fff; color: #0d1214; }
+.rem-acts .rem-ok:hover { background: rgba(255,255,255,.88); }
+.rem-acts button:active { transform: scale(.95); }
+/* a bar on the right keeps the card clear of it */
+body[data-bar="right"] .rem-due { right: calc(var(--tile) + var(--gap) * 2 + 44px); }
+body.night .rem-card { opacity: .9; }
+
 /* ---------- recovery screen (app.js → showRecovery): only if Tabscape can't start ---------- */
 .bt-recover { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 16px; background: rgba(6, 10, 12, .72); }
 .bt-recover-card {
@@ -3152,136 +3288,3 @@ body[data-bar="left"] .upd-note { left: calc(var(--tile) + var(--gap) * 2 + 40px
 .bar-pop .bp-more:hover { background: rgba(255,255,255,.18); }
 /* the grip stays visible while its panel is open */
 .dock.pop-open .dock-grip { opacity: 1; }
-
-/* ---------- Jot: quick notes and reminders (js/jot.js) ---------- */
-.jot-btn { position: relative; }
-/* how many reminders are waiting: a small quiet number, no colour */
-.jot-btn[data-count]:not([data-count=""])::after {
-  content: attr(data-count);
-  position: absolute; top: -3px; right: -3px;
-  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px;
-  display: grid; place-items: center;
-  font: 700 10px/1 Inter, system-ui, sans-serif; color: #0f1d21;
-  background: rgba(255,255,255,.92); box-shadow: 0 2px 6px rgba(0,0,0,.25);
-}
-.jot-btn[aria-expanded="true"] { background: rgba(255,255,255,.18); }
-
-.jot-pop {
-  position: fixed; z-index: 25; top: 0; left: 0;
-  width: min(360px, calc(100vw - 24px));
-  padding: 12px; display: grid; gap: 10px;
-  border-radius: 20px;
-  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.78 * var(--glass-k))));
-  border: 1px solid var(--stroke);
-  backdrop-filter: blur(24px) saturate(150%);
-  box-shadow: 0 24px 70px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
-  color: rgba(255,255,255,.88); font-size: 13px;
-  user-select: text;
-}
-.jot-field {
-  display: flex; align-items: center; gap: 6px;
-  padding: 4px 4px 4px 12px; border-radius: 14px;
-  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08);
-  transition: border-color .2s, background .2s;
-}
-.jot-field:focus-within { border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.1); }
-.jot-input {
-  flex: 1; min-width: 0; height: 34px; border: 0; outline: 0; background: none;
-  color: #fff; font: 500 14px Inter, system-ui, sans-serif;
-}
-.jot-input::placeholder { color: rgba(255,255,255,.42); }
-.jot-save {
-  flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 10px; cursor: pointer;
-  background: #fff; color: #0d1214; font: 600 12.5px Inter, system-ui, sans-serif;
-  transition: opacity .2s, transform .15s var(--ease);
-}
-.jot-save:disabled { opacity: .3; cursor: default; }
-.jot-save:not(:disabled):active { transform: scale(.95); }
-.jot-kinds { justify-self: start; }
-.jot-kinds button { display: inline-flex; align-items: center; gap: 6px; }
-.jot-times { display: flex; flex-wrap: wrap; gap: 6px; }
-.jot-chip {
-  position: relative; display: inline-flex; align-items: center;
-  height: 28px; padding: 0 11px; border-radius: 99px; cursor: pointer;
-  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05);
-  color: rgba(255,255,255,.8); font: 600 12px Inter, system-ui, sans-serif;
-  transition: background .2s, color .2s, border-color .2s;
-}
-.jot-chip:hover { background: rgba(255,255,255,.12); color: #fff; }
-.jot-chip[aria-pressed="true"] { background: #fff; color: #0d1214; border-color: #fff; }
-/* the picker's input covers the chip, so a click anywhere on it opens the browser's date picker */
-.jot-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
-.jot-custom input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.jot-say { display: flex; align-items: center; gap: 7px; min-height: 18px; color: var(--muted); font-size: 12.5px; }
-.jot-say:empty { display: none; }
-.jot-say svg { flex: none; opacity: .8; }
-.jot-list-wrap { border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
-.jot-head { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.45); margin: 0 0 4px 2px; }
-.jot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.jot-list li { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 10px; }
-.jot-list li:hover { background: rgba(255,255,255,.05); }
-.jot-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
-.jot-when { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.jot-list li.is-due .jot-when { color: #fff; font-weight: 600; }
-.jot-done, .jot-del {
-  flex: none; width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
-  display: grid; place-items: center; padding: 0;
-  border: 1.5px solid rgba(255,255,255,.35); background: none; color: transparent;
-  transition: border-color .2s, color .2s, background .2s;
-}
-.jot-done:hover { border-color: #fff; color: #fff; }
-.jot-del { border: 0; color: rgba(255,255,255,.4); opacity: 0; }
-.jot-list li:hover .jot-del, .jot-del:focus-visible { opacity: 1; }
-.jot-del:hover { color: #fff; background: rgba(255,255,255,.1); }
-.jot-more { color: var(--muted); font-size: 12px; padding-left: 34px !important; }
-.jot-foot {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px;
-  color: rgba(255,255,255,.42); font-size: 11.5px;
-}
-.jot-notes {
-  flex: none; border: 0; cursor: pointer; padding: 4px 10px; border-radius: 99px;
-  background: rgba(255,255,255,.1); color: #fff; font: 600 11.5px Inter, system-ui, sans-serif;
-}
-.jot-notes:hover { background: rgba(255,255,255,.18); }
-
-/* A reminder whose time has come: a calm card under the top bar, until snoozed or done */
-.rem-due {
-  position: fixed; top: 80px; right: 26px; z-index: 24;
-  display: grid; gap: 10px; width: min(300px, calc(100vw - 32px));
-  pointer-events: none;
-}
-.rem-card {
-  pointer-events: auto;
-  padding: 12px 14px; border-radius: 18px;
-  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.72 * var(--glass-k))));
-  border: 1px solid var(--stroke);
-  backdrop-filter: blur(22px) saturate(150%);
-  box-shadow: 0 18px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08);
-}
-.rem-top { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.6); font-size: 11.5px; }
-.rem-kicker { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 10.5px; }
-.rem-time { margin-left: auto; font-variant-numeric: tabular-nums; }
-.rem-text { margin: 6px 0 10px; color: #fff; font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.rem-acts { display: flex; gap: 6px; justify-content: flex-end; }
-.rem-acts button {
-  border: 0; cursor: pointer; height: 28px; padding: 0 12px; border-radius: 99px;
-  background: rgba(255,255,255,.1); color: #fff; font: 600 12px Inter, system-ui, sans-serif;
-  transition: background .2s, transform .15s var(--ease);
-}
-.rem-acts button:hover { background: rgba(255,255,255,.18); }
-.rem-acts .rem-ok { background: #fff; color: #0d1214; }
-.rem-acts .rem-ok:hover { background: rgba(255,255,255,.88); }
-.rem-acts button:active { transform: scale(.95); }
-/* a bar on the right keeps the card clear of it */
-body[data-bar="right"] .rem-due { right: calc(var(--tile) + var(--gap) * 2 + 44px); }
-body.night .rem-card { opacity: .9; }
-
-/* ---------- wallpaper by time of day (Settings → Wallpaper) ---------- */
-.wall-times { display: grid; gap: 8px; margin: 0 0 10px; }
-.wall-times .wt-row { padding: 2px 0; }
-.wall-times .wt-parts { justify-self: start; }
-.wall-times .wt-parts button { position: relative; }
-/* a small dot marks the part of the day it is now */
-.wt-now { position: absolute; top: 3px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .7; }
-.wall-times .wt-hint { margin: -2px 0 0 2px; }

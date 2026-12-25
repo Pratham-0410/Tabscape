@@ -241,7 +241,7 @@ export async function openNotes(id = null, { create: makeNew = false } = {}) {
   if (n) setTimeout(() => field.focus({ preventScroll: true }), 80);
 }
 
-/** Saves a new note without opening Notes (search's "note: …"). Returns the note. */
+/** Saves a new note without opening Notes (the pencil button, and search's "note: …"). Returns the note. */
 export async function addNote(text) {
   if (!panel || panel.hidden) loaded = false; // read it fresh: another tab may have changed notes
   await load();

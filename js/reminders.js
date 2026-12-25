@@ -1,7 +1,8 @@
 // Quick reminders: "call mum at 6pm", "water plants in 20 min", "pay rent tomorrow".
 // parseWhen() reads a time out of a line of text; the rest of this file is plain helpers.
 // Nothing here touches the browser, so tests run in Node. Saved under 'reminders' as
-// { list: [{ id, text, at, done }] }; the background worker sets an alarm for each.
+// { list: [{ id, text, at, done }], asked }; the background worker sets an alarm for each.
+// asked: the browser's question about notifications was shown (it's only asked once).
 import { fmtTime } from './timefmt.js';
 
 export const KEY = 'reminders';
@@ -59,10 +60,12 @@ export function parseWhen(input, now = new Date()) {
   });
   cut(/ in the (morning|afternoon|evening) /i, ([, w]) => { defHour = { morning: MORNING, afternoon: 15, evening: EVENING }[w.toLowerCase()]; });
 
-  // Times: "at 6", "at 6pm", "6:30 pm", "18:30", "at noon", "at midnight"
+  // Times: "at 6", "at 6pm", "6:30 pm", "18:30", "at noon", "at midnight". A dot can also be a
+  // price ("lunch cost 12.50"), so it's only a time after "at" or "by", or with am/pm.
   cut(/ (?:at |by |@ ?)?(noon|midday|midnight) /i, ([, w]) => { hm = /mid/.test(w.toLowerCase()) && w.toLowerCase() !== 'midday' ? [0, 0, 'am'] : [12, 0, 'pm']; });
   if (!hm) cut(/ (?:at |by |@ ?)?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|a\.m\.|p\.m\.) /i, ([, h, m, ap]) => { hm = [+h, +(m || 0), ap[0].toLowerCase() === 'a' ? 'am' : 'pm']; });
-  if (!hm) cut(/ (?:at |by |@ ?)?(\d{1,2})[:.](\d{2}) /i, ([, h, m]) => { hm = [+h, +m, '']; });
+  if (!hm) cut(/ (?:at |by |@ ?)(\d{1,2})[:.](\d{2}) /i, ([, h, m]) => { hm = [+h, +m, '']; });
+  if (!hm) cut(/ (\d{1,2}):(\d{2}) /, ([, h, m]) => { hm = [+h, +m, '']; });
   if (!hm) cut(/ (?:at|@) ?(\d{1,2}) /i, ([, h]) => { hm = [+h, 0, '']; });
 
   const text = cap(s.replace(/\s+/g, ' ').replace(/^[\s,:;-]+|[\s,:;-]+$/g, '').trim());
@@ -127,6 +130,19 @@ export function cleanList(raw, now = Date.now()) {
     .filter((r) => r && typeof r.text === 'string' && Number.isFinite(r.at))
     .filter((r) => !r.done || now - (r.doneAt || r.at) < DAY)
     .sort((a, b) => a.at - b.at);
+}
+
+/**
+ * The list from a backup file. The file could come from anyone, so only complete reminders with a
+ * plain id come in, with only the fields used here.
+ */
+export function fromBackup(raw) {
+  const seen = new Set();
+  return (Array.isArray(raw?.list) ? raw.list : [])
+    .filter((r) => r && typeof r.id === 'string' && /^[\w-]{1,60}$/.test(r.id) && !seen.has(r.id)
+      && typeof r.text === 'string' && r.text.trim() && Number.isFinite(r.at) && !Number.isNaN(+new Date(r.at)) && seen.add(r.id))
+    .slice(0, 500)
+    .map((r) => ({ id: r.id, text: r.text.slice(0, 160), at: r.at, done: r.done === true, ...(Number.isFinite(r.doneAt) && { doneAt: r.doneAt }) }));
 }
 
 /** Not yet finished, soonest first; due ones (time reached) first of all. */

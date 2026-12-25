@@ -39,6 +39,19 @@ export function wallForTime(wallTimes, date = new Date()) {
   return cleanWallTimes(wallTimes)[partAt(date)];
 }
 
+/**
+ * A wallpaper was chosen for a mode (from the grid, a photo of your own, or the 3D engine). When it
+ * changes with the time of day, it's saved for one part: the given one, or the current one. Without
+ * this, the schedule would put the old wallpaper back. Returns true when it should show now.
+ */
+export function chooseWall(mode, id, part = null, date = new Date()) {
+  if (!mode.wallTimes?.on) return true;
+  const now = partAt(date);
+  const to = PARTS.some((p) => p.id === part) ? part : now;
+  mode.wallTimes = { ...cleanWallTimes(mode.wallTimes), [to]: id };
+  return to === now;
+}
+
 /** Every part using a wallpaper that's gone falls back to Mountains. */
 export function forgetWall(wallTimes, id) {
   if (!wallTimes) return wallTimes;

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { parseWhen, presets, fmtWhen, cleanList, pending, due } = await import('../js/reminders.js');
+const { parseWhen, presets, fmtWhen, cleanList, fromBackup, pending, due } = await import('../js/reminders.js');
 
 // Thursday 17 Dec 2026, 2:00 pm local time.
 const NOW = new Date(2026, 11, 17, 14, 0);
@@ -21,6 +21,17 @@ test('"at 6" with no am/pm picks the next one to come', () => {
   assert.equal(hm(when('call at 6').at), '17 18:00');
   assert.equal(hm(when('call at 1').at), '18 1:00');
   assert.equal(hm(when('call at 6', new Date(2026, 11, 17, 5, 0)).at), '17 6:00');
+});
+
+test('a dot is only a time after "at" or "by", or with am/pm', () => {
+  assert.deepEqual(when('lunch cost 12.50'), { text: 'Lunch cost 12.50', at: null });
+  assert.equal(when('pay 9.30 to sam').at, null);
+  assert.equal(hm(when('call at 6.30').at), '17 18:30');
+  assert.equal(hm(when('leave by 6.30').at), '17 18:30');
+  assert.equal(hm(when('leave 6.30pm').at), '17 18:30');
+  assert.equal(hm(when('leave 18:30').at), '17 18:30'); // a colon is always a time
+  // A price and a time in one line: the time is read, the price stays.
+  assert.deepEqual([when('pay 12.50 at 6pm').text, hm(when('pay 12.50 at 6pm').at)], ['Pay 12.50', '17 18:00']);
 });
 
 test('in a while', () => {
@@ -63,6 +74,24 @@ test('labels', () => {
   assert.equal(fmtWhen(new Date(2026, 11, 18, 9, 30), NOW), 'tomorrow 9:30 am');
   assert.equal(fmtWhen(new Date(2026, 11, 19, 9, 0), NOW), 'Sat 9 am');
   assert.equal(fmtWhen(new Date(2027, 0, 2, 9, 0), NOW), 'Sat 2 Jan 2027 9 am');
+});
+
+test('a backup only brings in complete reminders, with only known fields', () => {
+  const at = +NOW;
+  assert.deepEqual(fromBackup({ asked: true, list: [
+    { id: 'a1', text: 'Call mum', at, done: false, extra: 'no' },
+    { id: 'b2', text: 'Rent', at, done: true, doneAt: at },
+    { id: 'a1', text: 'Same id', at },
+    { id: '"><img src=x>', text: 'Bad id', at },
+    { id: 'c3', text: ' ', at }, { id: 'd4', text: 'No time' }, { id: 'e5', text: 'Not a date', at: 1e300 },
+    { id: 'f6', text: 'x'.repeat(500), at }, null, 'text',
+  ] }), [
+    { id: 'a1', text: 'Call mum', at, done: false },
+    { id: 'b2', text: 'Rent', at, done: true, doneAt: at },
+    { id: 'f6', text: 'x'.repeat(160), at, done: false },
+  ]);
+  assert.deepEqual(fromBackup(undefined), []);
+  assert.deepEqual(fromBackup({ list: 'nope' }), []);
 });
 
 test('saved lists are tidied and sorted', () => {

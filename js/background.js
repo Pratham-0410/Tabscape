@@ -55,6 +55,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 
 // Reminders (js/reminders.js, the pencil button on the new tab): each one not yet done gets an
 // alarm. When it goes off, a notification says what it was. An open new tab also shows it.
+// Notifications are an optional permission: chrome.notifications is missing until it's allowed.
 const REM = 'rem:';
 async function syncReminders() {
   const { reminders } = await chrome.storage.local.get('reminders');
@@ -69,8 +70,9 @@ async function remindNow(id) {
   const { reminders } = await chrome.storage.local.get('reminders');
   const r = reminders?.list?.find((x) => x.id === id);
   if (!r || r.done || !chrome.notifications) return;
-  chrome.notifications.create(REM + id, {
-    type: 'basic', iconUrl: 'assets/icon128.png', title: 'Reminder', message: r.text, priority: 1,
+  await chrome.notifications.create(REM + id, {
+    // A full address: a plain path would be looked up from this file's folder (js/).
+    type: 'basic', iconUrl: chrome.runtime.getURL('assets/icon128.png'), title: 'Reminder', message: r.text, priority: 1,
     buttons: [{ title: 'Snooze 10 min' }, { title: 'Done' }],
   });
 }
@@ -85,16 +87,24 @@ async function updateReminder(id, patch) {
 const syncRemSafe = () => syncReminders().catch(() => {});
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.reminders) syncRemSafe(); });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name.startsWith(REM)) remindNow(a.name.slice(REM.length)).catch(() => {}); });
-chrome.notifications?.onButtonClicked.addListener((nid, i) => {
+function onRemButton(nid, i) {
   if (!nid.startsWith(REM)) return;
   const id = nid.slice(REM.length);
   chrome.notifications.clear(nid);
   updateReminder(id, i === 0 ? { at: Date.now() + 10 * 6e4 } : { done: true, doneAt: Date.now() }).catch(() => {});
-});
-chrome.notifications?.onClicked.addListener((nid) => {
+}
+function onRemClick(nid) {
   if (!nid.startsWith(REM)) return;
   chrome.notifications.clear(nid);
   chrome.tabs.create({}); // a new tab: Tabscape, with the reminder showing
-});
+}
+// Listen now if notifications are allowed, or as soon as they are, so Snooze and Done work
+// straight away. Adding the same listener twice does nothing.
+function listenToNotifications() {
+  chrome.notifications?.onButtonClicked.addListener(onRemButton);
+  chrome.notifications?.onClicked.addListener(onRemClick);
+}
+listenToNotifications();
+chrome.permissions?.onAdded.addListener(listenToNotifications);
 syncRemSafe();
 chrome.runtime.onStartup.addListener(syncRemSafe);

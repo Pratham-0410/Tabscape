@@ -6,6 +6,7 @@ import {
   engineInstalled, downloadEngine, loadModelBytes, putWallpaper, removeEngine, MODEL_SIZE_MB,
 } from './wallstore.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
+import { PARTS, chooseWall } from './daypart.js';
 
 ort.env.wasm.wasmPaths = new URL('../vendor/ort/', import.meta.url).href;
 ort.env.wasm.numThreads = 1; // extension pages aren't cross-origin isolated, so no worker threads
@@ -562,14 +563,21 @@ $('#saveBtn').addEventListener('click', async () => {
     // Set it as the current wallpaper (read fresh so other changes aren't overwritten).
     const { state } = await store.get('state');
     const mode = state?.profiles?.find((p) => p.id === state.activeProfile);
+    let saved = 'Saved and set as your wallpaper. Open a new tab to see it.';
     if (mode) {
-      mode.wallpaper = id;            // wallpapers are per mode (Chill / Work)
+      // With "Change with time of day" on, it's for one part of the day: the one picked in
+      // Settings, or the current one. It only shows now if that part is now.
+      const part = new URLSearchParams(location.search).get('part');
+      const show = chooseWall(mode, id, part);
+      if (show) mode.wallpaper = id;  // wallpapers are per mode (Chill / Work)
+      else saved = `Saved as your ${PARTS.find((p) => p.id === part).label.toLowerCase()} wallpaper.`;
       // Colour, fade and position stay with this wallpaper (see wallClocks in app.js).
       const look = { clockColor, clockCustom, clockFade: +$('#clockFade').value, top: +$('#clockTop').value };
       mode.wallClocks = { ...(mode.wallClocks || {}), [id]: { ...(mode.wallClocks?.[id] || {}), ...look } };
-      Object.assign(state.settings, look);
+      if (show) Object.assign(state.settings, look); // settings hold the clock that's on screen
       await store.set({ state });
     }
+    $('#savedMsg').textContent = saved;
     $('#savedMsg').hidden = false;
     tellParent('tabscape-engine-saved');
   } catch (e) {
