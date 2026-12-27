@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T05:12:58.837557+00:00",
+  "title": "Design System: Tabscape",
+  "extensions": {
+    "colorMeta": {
+      "teal-ink": {
+        "role": "neutral",
+        "displayName": "Teal Ink",
+        "tonalRamp": [
+          "oklch(15% 0.01 205)",
+          "oklch(25% 0.015 205)",
+          "oklch(35% 0.02 205)",
+          "oklch(45% 0.025 205)",
+          "oklch(58% 0.028 205)",
+          "oklch(70% 0.022 205)",
+          "oklch(82% 0.017 205)",
+          "oklch(95% 0.01 205)"
+        ]
+      },
+      "glass": {
+        "role": "neutral",
+        "displayName": "Teal Glass",
+        "tonalRamp": [
+          "oklch(15% 0.01 205)",
+          "oklch(25% 0.015 205)",
+          "oklch(35% 0.02 205)",
+          "oklch(45% 0.025 205)",
+          "oklch(58% 0.028 205)",
+          "oklch(70% 0.022 205)",
+          "oklch(82% 0.017 205)",
+          "oklch(95% 0.01 205)"
+        ]
+      },
+      "glass-strong": {
+        "role": "neutral",
+        "displayName": "Strong Glass",
+        "tonalRamp": [
+          "oklch(15% 0.01 205)",
+          "oklch(25% 0.015 205)",
+          "oklch(35% 0.02 205)",
+          "oklch(45% 0.025 205)",
+          "oklch(58% 0.028 205)",
+          "oklch(70% 0.022 205)",
+          "oklch(82% 0.017 205)",
+          "oklch(95% 0.01 205)"
+        ]
+      },
+      "stroke": {
+        "role": "neutral",
+        "displayName": "Hairline Stroke"
+      },
+      "frost": {
+        "role": "primary",
+        "displayName": "Frost",
+        "tonalRamp": [
+          "oklch(15% 0.003 210)",
+          "oklch(25% 0.005 210)",
+          "oklch(35% 0.007 210)",
+          "oklch(45% 0.008 210)",
+          "oklch(58% 0.009 210)",
+          "oklch(70% 0.007 210)",
+          "oklch(82% 0.006 210)",
+          "oklch(95% 0.003 210)"
+        ]
+      },
+      "muted-frost": {
+        "role": "neutral",
+        "displayName": "Muted Frost"
+      },
+      "dusk": {
+        "role": "secondary",
+        "displayName": "Dusk Amber",
+        "tonalRamp": [
+          "oklch(15% 0.03 65)",
+          "oklch(25% 0.045 65)",
+          "oklch(35% 0.06 65)",
+          "oklch(45% 0.075 65)",
+          "oklch(58% 0.085 65)",
+          "oklch(70% 0.068 65)",
+          "oklch(82% 0.05 65)",
+          "oklch(95% 0.03 65)"
+        ]
+      },
+      "on-frost": {
+        "role": "neutral",
+        "displayName": "On-Frost"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Clock",
+        "purpose": "The clock only; gradient-clipped and fade-masked."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One per panel."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Fact terms, step numerals."
+      },
+      "hook": {
+        "displayName": "Hook",
+        "purpose": "The line that replaces the date above the clock."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Panel copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, nav, chips."
+      },
+      "channel-tag": {
+        "displayName": "Channel Tag",
+        "purpose": "Tuner channel number and scene layer labels, uppercase."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel-ambient",
+        "value": "0 20px 60px rgba(0, 10, 12, .28)",
+        "purpose": "Reading panels."
+      },
+      {
+        "name": "widget-ambient",
+        "value": "0 16px 44px rgba(0, 10, 12, .26)",
+        "purpose": "Widget cards."
+      },
+      {
+        "name": "dock-ambient",
+        "value": "0 14px 40px rgba(0, 10, 12, .3)",
+        "purpose": "The dock."
+      },
+      {
+        "name": "action-lift",
+        "value": "0 10px 30px rgba(0,0,0,.3)",
+        "purpose": "Large solid download button."
+      },
+      {
+        "name": "glass-blur",
+        "value": "backdrop-filter: blur(20px) saturate(1.25)",
+        "purpose": "Panels, widgets, dock; 16px / 1.2 for small chrome."
+      },
+      {
+        "name": "text-over-picture",
+        "value": "text-shadow: 0 1px 12px rgba(0,0,0,.35)",
+        "purpose": "Unboxed text on the wallpaper."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "All CSS transitions."
+      },
+      {
+        "name": "hover",
+        "value": "0.25-0.35s",
+        "purpose": "Hover and state changes."
+      },
+      {
+        "name": "wallpaper-crossfade",
+        "value": "1.05s",
+        "purpose": "Wallpaper change between channels."
+      },
+      {
+        "name": "clock-rise",
+        "value": "translateY 9vh to 0, opacity 0 to 1, 1.4s expo.out",
+        "purpose": "Clock re-entering between the layers, as in the product."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transitions 0.01ms",
+        "purpose": "Honour prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "guide-hides",
+        "value": "1100px"
+      },
+      {
+        "name": "compact",
+        "value": "720px"
+      },
+      {
+        "name": "narrow",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Download Button",
+      "kind": "button",
+      "refersTo": "button-download",
+      "description": "The one solid frost action per view.",
+      "html": "<a class=\"ds-btn-download\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14\"/></svg>Download Tabscape</a>",
+      "css": ".ds-btn-download { display:inline-flex; align-items:center; gap:12px; padding:18px 30px 18px 26px; border-radius:99px; background:#f2f6f7; color:#111; text-decoration:none; font-family: Inter, system-ui, sans-serif; font-weight:600; font-size:18px; box-shadow:0 10px 30px rgba(0,0,0,.3); transition:transform .35s cubic-bezier(.2,.8,.2,1), background .3s; } .ds-btn-download:hover { transform:translateY(-2px); background:#fff; } .ds-btn-download:focus-visible { outline:2px solid #e7b383; outline-offset:3px; }"
+    },
+    {
+      "name": "Glass Button",
+      "kind": "button",
+      "refersTo": "button-glass",
+      "description": "Secondary controls resting on the picture; frost when pressed.",
+      "html": "<button class=\"ds-btn-glass\" type=\"button\" aria-pressed=\"false\">Pull the layers apart</button>",
+      "css": ".ds-btn-glass { display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:99px; background: rgba(14,26,30,.5); border: 1px solid rgba(255,255,255,.13); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); color:#f2f6f7; font-family: Inter, system-ui, sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:background .3s cubic-bezier(.2,.8,.2,1), border-color .3s cubic-bezier(.2,.8,.2,1), transform .3s cubic-bezier(.2,.8,.2,1); } .ds-btn-glass:hover { background:rgba(30,48,54,.7); border-color:rgba(255,255,255,.26); } .ds-btn-glass:active { transform:scale(.97); } .ds-btn-glass[aria-pressed=true] { background:#f2f6f7; color:#111; border-color:#f2f6f7; } .ds-btn-glass:focus-visible { outline:2px solid #e7b383; outline-offset:3px; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": null,
+      "description": "Pill search box with a Dusk caret.",
+      "html": "<form class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6\"/><path d=\"M15 15l4.5 4.5\"/></g></svg><input aria-label=\"Search\" placeholder=\"Try !mdn grid\"><kbd>Enter</kbd></form>",
+      "css": ".ds-search { display:flex; align-items:center; gap:12px; padding:0 10px 0 20px; height:58px; color:#f2f6f7; background:rgba(40,38,46,.58); border:1px solid rgba(255,255,255,.18); border-radius:29px; transition:border-color .3s, background .3s; } .ds-search:focus-within { border-color:rgba(255,255,255,.45); background:rgba(40,38,46,.75); } .ds-search input { flex:1; min-width:0; height:100%; border:0; background:none; color:#f2f6f7; font-family: Inter, system-ui, sans-serif; font-weight:500; font-size:17px; caret-color:#e7b383; outline:none; } .ds-search input::placeholder { color:rgba(242,246,247,.6); } .ds-search kbd { font-family: Inter, system-ui, sans-serif; font-size:12px; font-weight:500; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.1); color:rgba(230,240,242,.74); }"
+    },
+    {
+      "name": "Channel Guide",
+      "kind": "nav",
+      "refersTo": "nav-guide-link",
+      "description": "Glass pill nav of channels; current channel frost-filled.",
+      "html": "<nav class=\"ds-guide\"><a href=\"#\" aria-current=\"true\">Home</a><a href=\"#\">Depth</a><a href=\"#\">Modes</a><a href=\"#\">Search</a></nav>",
+      "css": ".ds-guide { display:inline-flex; gap:2px; padding:4px; background: rgba(14,26,30,.5); border: 1px solid rgba(255,255,255,.13); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); border-radius:99px; } .ds-guide a { padding:7px 14px; border-radius:99px; font-family: Inter, system-ui, sans-serif; font-size:14px; font-weight:500; text-decoration:none; color:rgba(230,240,242,.74); transition:background .35s cubic-bezier(.2,.8,.2,1), color .35s cubic-bezier(.2,.8,.2,1); } .ds-guide a:hover { color:#f2f6f7; background:rgba(255,255,255,.08); } .ds-guide a[aria-current=true] { background:#f2f6f7; color:#111; } .ds-guide a:focus-visible { outline:2px solid #e7b383; outline-offset:3px; }"
+    },
+    {
+      "name": "Shortcut Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Small pill chips for search shortcuts.",
+      "html": "<button class=\"ds-chip\" type=\"button\">!mdn</button>",
+      "css": ".ds-chip { padding:6px 11px; border-radius:99px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.07); font-family: Inter, system-ui, sans-serif; font-size:13px; font-weight:500; color:rgba(230,240,242,.74); cursor:pointer; transition:background .25s, color .25s; } .ds-chip:hover { background:rgba(255,255,255,.16); color:#f2f6f7; } .ds-chip:focus-visible { outline:2px solid #e7b383; outline-offset:3px; }"
+    },
+    {
+      "name": "Glass Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Reading panel anchored low in a channel.",
+      "html": "<div class=\"ds-panel\"><h2>The clock lives behind the hills</h2><p>Every wallpaper comes with a cut-out of its foreground, so the time sits inside the scene.</p></div>",
+      "css": ".ds-panel { width:min(480px,100%); padding:clamp(22px,2.4vw,32px); background:rgba(14,26,30,.5); border:1px solid rgba(255,255,255,.13); border-radius:24px; -webkit-backdrop-filter:blur(20px) saturate(1.25); backdrop-filter:blur(20px) saturate(1.25); box-shadow:0 20px 60px rgba(0,10,12,.28); color:#f2f6f7; } .ds-panel h2 { font-family:Oswald, sans-serif; font-weight:400; font-size:clamp(32px,3.4vw,50px); line-height:1.08; margin:0 0 18px; } .ds-panel p { font-family:Inter, system-ui, sans-serif; font-weight:450; font-size:16px; line-height:1.55; color:rgba(230,240,242,.74); margin:0; }"
+    },
+    {
+      "name": "Dock",
+      "kind": "custom",
+      "refersTo": "tile",
+      "description": "The product's app dock; first tile can be the solid action.",
+      "html": "<div class=\"ds-dock\"><a class=\"ds-tile ds-tile-main\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14\"/></svg>Download</a><a class=\"ds-tile\" href=\"#\" aria-label=\"Install\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></g></svg></a></div>",
+      "css": ".ds-dock { display:inline-flex; align-items:center; gap:12px; padding:12px; background:rgba(14,26,30,.5); border:1px solid rgba(255,255,255,.13); border-radius:28px; -webkit-backdrop-filter:blur(20px) saturate(1.25); backdrop-filter:blur(20px) saturate(1.25); box-shadow:0 14px 40px rgba(0,10,12,.3); } .ds-tile { width:64px; height:64px; border-radius:17px; display:grid; place-items:center; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.13); color:#f2f6f7; text-decoration:none; transition:transform .35s cubic-bezier(.2,.8,.2,1), background .3s cubic-bezier(.2,.8,.2,1); } .ds-tile:hover { transform:translateY(-4px); background:rgba(255,255,255,.18); } .ds-tile:focus-visible { outline:2px solid #e7b383; outline-offset:3px; } .ds-tile-main { width:auto; display:flex; gap:10px; padding:0 24px 0 20px; background:#f2f6f7; color:#111; border-color:#f2f6f7; font-family: Inter, system-ui, sans-serif; font-weight:600; font-size:17px; } .ds-tile-main:hover { background:#fff; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Window With a Clock In It",
+    "overview": "Tabscape is a TV home screen, not a dashboard. A full-bleed wallpaper owns the page, a huge thin clock sits *behind* the subject of the picture (hills, trees, mountains) via a foreground cut-out layered on top, and everything else is small dark teal glass resting lightly on the scene. The picture and the time are the content; interface is the furniture.\n\nDensity is low and quiet. Controls are pills, tiles and soft rounded panels with a single hairline white stroke and a blurred, slightly saturated backdrop, so the wallpaper keeps reading through them. The one solid, light object on any surface is the primary action. Motion is slow and eased: wallpapers crossfade over about a second and the clock rises back into place between the layers.\n\nThe homepage extends the extension's own UI (newtab.html / styles.css) rather than inventing a marketing look: same wallpapers, same Oswald clock, same Inter, same glass. Confirmed rejections from the product owner: loud SaaS hype, a heavy or slow page, a developer-tool look, invented social proof.",
+    "keyCharacteristics": [
+      "Three-sheet scene: wallpaper, clock, foreground cut-out, in that z-order.",
+      "Dark teal-ink glass with a 1px white stroke for every element that sits on the picture.",
+      "One solid frost-white object per view: the primary action or the active state.",
+      "Oswald for numerals and headings, Inter for words.",
+      "Slow eased transitions; nothing blinks or badges."
+    ],
+    "rules": [
+      {
+        "name": "The One Solid Object Rule",
+        "body": "Only one frost-filled object carries the primary action in a view; every other control is glass. Frost fills elsewhere mean \"selected\", never \"also important\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Dusk Is a Spark Rule",
+        "body": "Dusk Amber appears only as a point (caret, outline, numeral, selection), never as an area.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numerals Are Oswald Rule",
+        "body": "Any time, count or step number set large uses Oswald with tabular figures; words stay in Inter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Picture Shows Through Rule",
+        "body": "Anything resting on the wallpaper is translucent and blurred, never opaque. Opaque fills are reserved for the one solid action and selected states.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the clock behind the wallpaper's foreground cut-out; it is the signature.",
+      "Do put every on-picture element in teal glass (rgba 14,26,30) with a 1px white-13% stroke and a backdrop blur.",
+      "Do keep exactly one frost-filled primary action per view.",
+      "Do use Oswald for the clock, headings and large numerals; Inter for everything else.",
+      "Do use the shared ease (cubic-bezier(.2, .8, .2, 1)) and slow durations (0.3s for hover, about 1s for wallpaper crossfades), and drop motion under prefers-reduced-motion.",
+      "Do draw icons as inline stroked SVG (1.8-2.2 stroke, round caps)."
+    ],
+    "donts": [
+      "Don't use loud SaaS hype styling: gradient CTAs, big feature-card grids, testimonial strips.",
+      "Don't add invented social proof (ratings, user counts, logos); none exists.",
+      "Don't make it look like a developer tool: no terminal panes or code-editor chrome as decoration.",
+      "Don't make it heavy: no framework weight, self-host the two variable fonts, responsive WebP wallpapers.",
+      "Don't fill surfaces or buttons with Dusk Amber.",
+      "Don't let anything blink, pulse or badge for attention."
+    ]
+  }
+}

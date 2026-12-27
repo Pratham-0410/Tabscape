@@ -1,6 +1,6 @@
 # Tabscape Privacy Policy
 
-_Last updated: December 24, 2026_
+_Last updated: December 25, 2026_
 
 Tabscape is a new tab page for Chrome and other Chromium browsers. It has no server and no account. The developer does not collect, receive, sell or share any of your data.
 

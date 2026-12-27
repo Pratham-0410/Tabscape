@@ -3,7 +3,8 @@
 node_modules/
 .claude/
 release-notes.md
-PRODUCT.md
-.impeccable
-DESIGN.md
+# PRODUCT.md
+# .impeccable
+# DESIGN.md
+.impeccable/config.local.json
 xcuserdata/

@@ -1,0 +1,47 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "website/style.css"
+        ],
+        "createdAt": "2026-12-19T04:57:50.346Z",
+        "reason": "agent: the clock fill replicates the shipped extension clock (styles.css .clock), incumbent product identity"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-19T05:02:10.980Z",
+        "reason": "agent: Inter is the shipped extension's UI face (styles.css), incumbent product identity"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-19T05:02:11.009Z",
+        "reason": "agent: opacity-0 imgs are the inactive wallpapers of a per-channel crossfade stack; each shows on its channel"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-19T05:02:11.043Z",
+        "reason": "agent: clock fill replicates the shipped extension clock"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sf mono",
+        "createdAt": "2026-12-19T05:14:14.779Z",
+        "reason": "agent: system monospace stack used only for literal code (chrome://extensions, manifest.json) in install steps"
+      }
+    ]
+  }
+}
